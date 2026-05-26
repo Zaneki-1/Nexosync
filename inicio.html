@@ -36,8 +36,30 @@
                         <input type="password" id="contra" name="contra " placeholder="Ingrese Su Contraseña" class="cuadro4">
                     </label>
                     <a href="principal.html" class="boton-gog"><button class="boton-reg">Iniciar Sesión</button></a>
-                    <button class="boton-gog">Iniciar Con Google</button>
+                    <button class="boton-gog" disabled title="Próximamente">Iniciar Con Google</button>
                 <a href="contact.html" class="texcon"><p>¿Olvidaste La Contraseña?</p></a>
             </div>
+
+            <script>
+            document.querySelector('.boton-reg').addEventListener('click', async () => {
+                const usuario = document.getElementById('email').value;
+                const contraseña = document.getElementById('contra').value;
+
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, contraseña })
+                });
+
+                if (res.ok) {
+                    const datos = await res.json();
+                    localStorage.setItem('nexo-nombre', datos.nombre);
+                    localStorage.setItem('nexo-cargo', datos.cargo.toLowerCase());
+                    window.location.href = 'principal.html';
+                } else {
+                    alert('Usuario o contraseña incorrectos');
+                }
+            });
+            </script>
 </body>
 </html>

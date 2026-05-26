@@ -50,6 +50,13 @@
     </div>
 
     <script src="./js/home.js"></script>
+    <script>
+        async function cargarEmpleados() {
+    const res = await fetch('/empleados');
+    const empleados = await res.json();
+    // renderizas la tabla con los datos
+    }
+    </script>
 
 </body>
 </html>

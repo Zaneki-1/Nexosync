@@ -63,6 +63,13 @@
     </div>
 
     <script src="./js/home.js"></script>
+    <script>
+        const rol = localStorage.getItem("nexo-rol");
+        const btnVolver = document.querySelector(".boton-volver");
+        if (btnVolver && rol === "mesero") {
+        btnVolver.href = "mesero.html";
+}
+    </script>
 
 </body>
 </html>
