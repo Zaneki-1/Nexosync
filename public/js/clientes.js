@@ -1,4 +1,4 @@
-// ===== CARRITO DESDE LOCALSTORAGE =====
+{// ===== CARRITO DESDE LOCALSTORAGE =====
 const carrito = JSON.parse(localStorage.getItem("productos-en-carrito")) || [];
 
 // ===== MESAS DISPONIBLES =====
@@ -39,14 +39,14 @@ function renderResumen() {
         const div = document.createElement("div");
         div.classList.add("resumen-item");
         div.innerHTML = `
-            <span class="resumen-item-nombre">${p.titulo}</span>
+            <span class="resumen-item-nombre">${p.NOMBRE}</span>
             <span class="resumen-item-cant">x${p.cantidad}</span>
-            <span class="resumen-item-precio">${formatCOP(p.precio * p.cantidad)}</span>
+            <span class="resumen-item-precio">${formatCOP(p.PRECIO * p.cantidad)}</span>
         `;
         resumenItems.appendChild(div);
     });
 
-    const subtotal = carrito.reduce((acc, p) => acc + p.precio * p.cantidad, 0);
+    const subtotal = carrito.reduce((acc, p) => acc + p.PRECIO * p.cantidad, 0);
     const iva      = Math.round(subtotal * 0.19);
     const total    = subtotal + iva;
 
@@ -135,7 +135,7 @@ document.getElementById("btn-generar").addEventListener("click", () => {
     const listaEl = document.getElementById("f-productos-lista");
     listaEl.innerHTML = "";
 
-    const subtotal = carrito.reduce((acc, p) => acc + p.precio * p.cantidad, 0);
+    const subtotal = carrito.reduce((acc, p) => acc + p.PRECIO * p.cantidad, 0);
     const iva      = Math.round(subtotal * 0.19);
     const total    = subtotal + iva;
 
@@ -143,9 +143,9 @@ document.getElementById("btn-generar").addEventListener("click", () => {
         const fila = document.createElement("div");
         fila.classList.add("f-producto-fila");
         fila.innerHTML = `
-            <span>${p.titulo}</span>
+            <span>${p.NOMBRE}</span>
             <span>x${p.cantidad}</span>
-            <span>${formatCOP(p.precio * p.cantidad)}</span>
+            <span>${formatCOP(p.PRECIO * p.cantidad)}</span>
         `;
         listaEl.appendChild(fila);
     });
@@ -190,3 +190,4 @@ document.getElementById("btn-nueva-factura").addEventListener("click", () => {
 
     window.scrollTo({ top: 0, behavior: "smooth" });
 });
+}

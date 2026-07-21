@@ -100,7 +100,7 @@ body{
     color: #E0E0E0;
     margin-bottom: 15px;
 }
-.cuadro3, .cuadro4, .cuadro5 {
+.cuadro3, .cuadro4{
     width: 250px;
     height: 40px;   
     background-color: #1A1A1A;
@@ -117,10 +117,10 @@ body{
     font-size: 13px;
     margin-bottom: 8px;
 }   
-.cuadro3:focus, .cuadro4:focus, .cuadro5:focus {
+.cuadro3:focus, .cuadro4:focus {
     border: 1.5px solid  rgba(97, 23, 206, 0.5);
 }
-.boton-reg{
+.boton-reg, .boton-gog{
     font-family: "Cookie", cursive;
     font-weight: 400;
     font-style: normal;
@@ -128,22 +128,41 @@ body{
     width: 180px;
     height: 40px;
     border-radius: 20px;
-    color: #E0E0E0;
+    color: #E0E0E0  ;
     background-color: #6117CE;
     box-shadow: 0 0 15px rgba(97, 23, 206, 0.5);   
     transition: 0.3s;
+    margin-bottom: 5px;
     border: none;
 }
-.boton-reg:hover{
+.boton-reg:hover,.boton-gog:hover{
     background-color: #E0E0E0;
     color: #6117CE;
     width: 190px;
     height: 50px;
 }
-.textcue{
+.texcon{
     font-family: "Monserrat", sans-serif;
     font-weight: bold;
     font-size: 12px;
     color: #E0E0E0;
-    margin-bottom: 15px;
+}
+.boton-gog[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}    
+/* Nuevo bloque para alinear correctamente los elementos del formulario */
+.formulario-login {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    gap: 8px; /* Espaciado uniforme entre los campos y los botones */
+}
+
+/* Opcional: Esto asegura que las etiquetas label ocupen el ancho correcto */
+.formulario-login label {
+    display: flex;
+    justify-content: center;
+    width: 100%;
 }

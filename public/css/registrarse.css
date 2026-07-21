@@ -50,7 +50,7 @@ body{
     padding: 20px 50px;
 }
 .opciones a:last-child {
-    border-right: none; /* Quita la Ãºltima lÃ­nea */
+    border-right: none;
 }
 .boton1:hover,.boton2:hover,.boton3:hover,.boton4:hover,.boton5:hover{
     background-color:#303030;
@@ -72,6 +72,8 @@ body{
     border: 1px solid #2a2a2a;
     border-radius: 50px;
     box-sizing: border-box; 
+    margin-top: 30px;
+    margin-bottom: 30px;
 }
 .logo1{ 
     font-family: "Cookie", cursive;
@@ -100,7 +102,7 @@ body{
     color: #E0E0E0;
     margin-bottom: 15px;
 }
-.cuadro3, .cuadro4{
+.cuadro3, .cuadro4, .cuadro5 {
     width: 250px;
     height: 40px;   
     background-color: #1A1A1A;
@@ -117,10 +119,10 @@ body{
     font-size: 13px;
     margin-bottom: 8px;
 }   
-.cuadro3:focus, .cuadro4:focus {
+.cuadro3:focus, .cuadro4:focus, .cuadro5:focus, .cuadro-select:focus {
     border: 1.5px solid  rgba(97, 23, 206, 0.5);
 }
-.boton-reg, .boton-gog{
+.boton-reg{
     font-family: "Cookie", cursive;
     font-weight: 400;
     font-style: normal;
@@ -128,26 +130,67 @@ body{
     width: 180px;
     height: 40px;
     border-radius: 20px;
-    color: #E0E0E0  ;
+    color: #E0E0E0;
     background-color: #6117CE;
     box-shadow: 0 0 15px rgba(97, 23, 206, 0.5);   
     transition: 0.3s;
-    margin-bottom: 5px;
     border: none;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    cursor: pointer;
 }
-.boton-reg:hover,.boton-gog:hover{
+.boton-reg:hover{
     background-color: #E0E0E0;
     color: #6117CE;
     width: 190px;
     height: 50px;
 }
-.texcon{
+.textcue{
     font-family: "Monserrat", sans-serif;
     font-weight: bold;
     font-size: 12px;
     color: #E0E0E0;
+    margin-top: 15px;
+    margin-bottom: 15px;
 }
-.boton-gog[disabled] {
-    opacity: 0.5;
-    cursor: not-allowed;
-}    
+
+/* ===================================================
+   NUEVOS ESTILOS INCORPORADOS PARA EL FORMULARIO 
+   =================================================== */
+.formulario-registro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.formulario-registro label {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+/* Estilos para el select del Cargo con el diseño de tus inputs */
+.cuadro-select {
+    width: 250px;
+    height: 40px;
+    background-color: #1A1A1A;
+    background-image: 
+        radial-gradient(at 0% 0%, rgba(97, 23, 206, 0.15) 0px, transparent 50%), 
+        radial-gradient(at 100% 100%, rgba(97, 23, 206, 0.1) 0px, transparent 50%);
+    color: #E0E0E0;
+    border-radius: 20px;
+    border: 1px solid #2a2a2a;
+    padding: 0 15px;
+    outline: none;
+    font-size: 13px;
+    margin-bottom: 8px;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+/* Asegura que las opciones dentro del menú desplegable no se vean transparentes */
+.cuadro-select option {
+    background-color: #1A1A1A;
+    color: #E0E0E0;
+}

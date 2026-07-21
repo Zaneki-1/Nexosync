@@ -1,5 +1,3 @@
-// Lee productos desde localStorage (agregados por el admin en home.html)
-// Si no hay, muestra mensaje vacío
 
 let productosDisponibles = JSON.parse(localStorage.getItem("nexo-productos")) || [];
 let carritoMesero = [];
@@ -116,7 +114,7 @@ function renderCarrito() {
     numerito.textContent = totalItems;
 }
 
-// ===== ENVIAR PEDIDO =====
+
 document.getElementById("btn-ordenar").addEventListener("click", () => {
     if (carritoMesero.length === 0) return;
 

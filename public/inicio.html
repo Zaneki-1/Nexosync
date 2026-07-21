@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexosync</title>
+    <link rel="stylesheet" href="./css/inicio.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cookie&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="barranav">
+        <div class="logo">
+            Nexosync
+        </div>
+        <div class="opciones">
+            <a href="index.html" class="boton1">Home</a>
+            <a href="registrarse.html" class="boton2">Registrarse</a>
+            <a href="inicio.html" class="boton3">Iniciar Sesión</a>
+            <a href="servicios.html" class="boton4">Servicios</a>
+            <a href="contact.html" class="boton5">Contacto</a>
+        </div>
+    </nav>
+        <div class="cuadro">
+            <div class="logo1">
+                Nexosync
+            </div>
+            <h3 class="texing">Bienvenido</h3>
+            <h4 class="texcre">Iniciar Sesión</h4>
+            
+            <!-- El formulario envuelve correctamente los campos y tiene su propia clase -->
+            <form id="loginForm" class="formulario-login">
+                <label for="email">
+                    <input type="text" id="email" name="usuario" placeholder="Ingrese Su Usuario" class="cuadro3" required>
+                </label>
+                <label for="contra">
+                    <input type="password" id="contra" name="contra" placeholder="Ingrese Su Contraseña" class="cuadro4" required>
+                </label>
+                
+                <!-- Los botones ahora se controlan desde el flujo del formulario -->
+                <button type="submit" class="boton-reg">Iniciar Sesión</button>
+                <button type="button" class="boton-gog" disabled title="Próximamente">Iniciar Con Google</button>
+            </form>
+            
+            <a href="contact.html" class="texcon"><p>¿Olvidaste La Contraseña?</p></a>
+        </div>
+
+        <script>
+        // Usamos el evento 'submit' del formulario, que es el estándar y más seguro
+        document.getElementById('loginForm').addEventListener('submit', async (event) => {
+            // Evitamos que la página se recargue por defecto al enviar el formulario
+            event.preventDefault(); 
+
+            const usuario = document.getElementById('email').value;
+            const contraseña = document.getElementById('contra').value;
+
+            try {
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, contraseña })
+                });
+
+                if (res.ok) {
+                    const datos = await res.json();
+                    localStorage.setItem('nexo-nombre', datos.nombre);
+                    localStorage.setItem('nexo-cargo', datos.cargo.toLowerCase());
+                    
+                    // La redirección SOLO ocurre si la respuesta del servidor es exitosa
+                    window.location.href = 'principal.html';
+                } else {
+                    const errorDatos = await res.json();
+                    alert(errorDatos.error || 'Usuario o contraseña incorrectos');
+                }
+            } catch (error) {
+                console.error('Error en la petición:', error);
+                alert('Hubo un error al conectar con el servidor.');
+            }
+        });
+        </script>   
+</body>
+</html>

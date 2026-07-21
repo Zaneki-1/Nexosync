@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexoSync - Cocina</title>
+    <!-- Iconos de Bootstrap y Fuentes -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.9.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cookie&family=Pacifico&display=swap" rel="stylesheet">
+    <!-- Tus hojas de estilos compartidas -->
+    <link rel="stylesheet" href="./css/home.css">
+    <link rel="stylesheet" href="./css/mesas.css">
+</head>
+<body>
+    <div class="wrapper">
+        <!-- ===== SIDEBAR (MENÚ LATERAL) ===== -->
+        <aside>
+            <header>
+                <h1 class="logo">Nexosync</h1>
+            </header>
+            <nav>
+                <ul class="menu">
+                    <li>
+                        <button class="boton-menu boton-categoria active" id="btn-cocina">
+                            <i class="bi bi-egg-fried"></i>Órdenes Activas
+                        </button>
+                    </li>
+                    <li>
+                        <a class="boton-menu boton-volver" href="principal.html">
+                            <i class="bi bi-arrow-left-circle-fill"></i>Salir
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <footer>
+                <p class="texto-footer">© 2026 NexoSync</p>
+            </footer>
+        </aside>
+
+        <!-- ===== CONTENIDO PRINCIPAL ===== -->
+        <main>
+            <div class="mesas-header">
+                <h2 class="titulo-principal">Monitor de Cocina</h2>
+                <div class="mesas-leyenda">
+                    <span class="leyenda-item"><span class="dot libre"></span> Pendiente</span>
+                    <span class="leyenda-item"><span class="dot mantenimiento"></span> En Preparación</span>
+                    <span class="leyenda-item"><span class="dot ocupado"></span> Listo</span>
+                </div>
+            </div>
+
+            <!-- Grid de Pedidos/Comandas -->
+            <div class="mesas-grid" id="pedidos-grid">
+                <!-- Tarjeta de Pedido #1 -->
+                <div class="mesa-card mantenimiento" onclick="abrirPedido(1, 'Mesa 3')">
+                    <div class="mesa-numero">Pedido #1</div>
+                    <div class="mesa-capacidad"><i class="bi bi-clock"></i> Hace 10 min</div>
+                    <div class="mesa-icono"><i class="bi bi-receipt"></i></div>
+                    <span class="mesa-estado-badge">En Preparación</span>
+                    <div class="mesa-capacidad">6 productos distintos</div>
+                    <div class="mesa-glow"></div>
+                </div>
+
+                <!-- Tarjeta de Pedido #2 -->
+                <div class="mesa-card libre" onclick="abrirPedido(2, 'Mesa 1')">
+                    <div class="mesa-numero">Pedido #2</div>
+                    <div class="mesa-capacidad"><i class="bi bi-clock"></i> Hace 2 min</div>
+                    <div class="mesa-icono"><i class="bi bi-receipt"></i></div>
+                    <span class="mesa-estado-badge">Pendiente</span>
+                    <div class="mesa-capacidad">3 productos totales</div>
+                    <div class="mesa-glow"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ===== MODAL DETALLE DE PEDIDO ===== -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-mesa" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3 id="modal-titulo-pedido">Pedido #1</h3>
+                <button class="modal-cerrar" id="btn-cerrar-modal"><i class="bi bi-x-lg"></i></button>
+            </div>
+            
+            <p class="modal-subtitulo" id="modal-origen-pedido">Origen: Mesa 3</p>
+
+            <!-- Contenedor donde se inyectan los productos desde JS -->
+            <div class="resumen-items" id="modal-productos-lista" style="margin-bottom: 1.5rem;">
+                <!-- Dinámico -->
+            </div>
+
+            <p class="modal-subtitulo" style="margin-bottom: 0.5rem;">Cambiar estado del pedido completo:</p>
+            <div class="modal-estados">
+                <button class="btn-estado btn-libre" onclick="actualizarEstadoPedido('pendiente')">
+                    <i class="bi bi-hourglass-split"></i> Pendiente
+                </button>
+                <button class="btn-estado btn-mantenimiento" onclick="actualizarEstadoPedido('preparacion')">
+                    <i class="bi bi-fire"></i> En Cocina
+                </button>
+                <button class="btn-estado btn-ocupado" onclick="actualizarEstadoPedido('listo')">
+                    <i class="bi bi-check2-circle"></i> ¡Listo!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONTROL LÓGICO EXTERNO ===== -->
+    <script src="./js/cocinero.js"></script>
+</body>
+</html>

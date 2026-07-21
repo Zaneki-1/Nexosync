@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexosync</title>
+    <link rel="stylesheet" href="./css/registrarse.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cookie&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="barranav">
+        <div class="logo">
+            Nexosync
+        </div>
+        <div class="opciones">
+            <a href="index.html" class="boton1">Home</a>
+            <a href="registrarse.html" class="boton2">Registrarse</a>
+            <a href="inicio.html" class="boton3">Iniciar Sesión</a>
+            <a href="servicios.html" class="boton4">Servicios</a>
+            <a href="contact.html" class="boton5">Contacto</a>
+        </div>
+    </nav>
+
+    <div class="cuadro">
+        <div class="logo1">
+            Nexosync
+        </div>
+        <h3 class="texing">Bienvenido</h3>
+        <h4 class="texcre">Crear Cuenta Gratis</h4>
+        
+        <!-- El formulario ahora encierra todos los campos -->
+        <form id="registerForm" class="formulario-registro">
+            <label for="nombre">
+                <input type="text" id="nombre" name="nombre" placeholder="Nombre(s)" class="cuadro3" required>
+            </label>
+            <label for="apellido">
+                <input type="text" id="apellido" name="apellido" placeholder="Apellido(s)" class="cuadro3" required>
+            </label>
+            <label for="cargo">
+                <select id="cargo" name="cargo" class="cuadro-select" required>
+                    <option value="" disabled selected>Seleccione su Cargo</option>
+                    <option value="Administrador">Administrador</option>
+                    <option value="Mesero">Mesero</option>
+                    <option value="Cocinero">Cocinero</option>
+                </select>
+            </label>
+            <label for="usuario">
+                <input type="text" id="usuario" name="usuario" placeholder="Cree un Nombre de Usuario" class="cuadro3" required>
+            </label>
+            <label for="contra">
+                <input type="password" id="contra" name="contra" placeholder="Ingrese Su Contraseña" class="cuadro4" required>
+            </label>
+            <label for="repContra">
+                <input type="password" id="repContra" name="repContra" placeholder="Repita La Contraseña" class="cuadro5" required>
+            </label>
+            
+            <button type="submit" class="boton-reg">Registrarse</button>
+        </form>
+        
+        <p class="textcue">¿Ya Tienes Cuenta? <a href="inicio.html" style="color: #6117CE; text-decoration: none;">Ingrese Aquí</a></p> 
+    </div>
+
+    <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const nombre = document.getElementById('nombre').value;
+        const apellido = document.getElementById('apellido').value;
+        const cargo = document.getElementById('cargo').value;
+        const usuario = document.getElementById('usuario').value;
+        const contraseña = document.getElementById('contra').value;
+        const repContraseña = document.getElementById('repContra').value;
+
+        if (contraseña !== repContraseña) {
+            alert('Las contraseñas no coinciden');
+            return;
+        }
+
+        try {
+            const res = await fetch('/registrarse', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nombre, apellido, cargo, usuario, contraseña })
+            });
+
+            const datos = await res.json();
+
+            if (res.ok) {
+                alert('¡Registro exitoso! Ya puedes iniciar sesión.');
+                window.location.href = 'inicio.html';
+            } else {
+                alert(datos.error || 'Hubo un error en el registro');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error al conectar con el servidor');
+        }
+    });
+    </script>
+</body>
+</html>

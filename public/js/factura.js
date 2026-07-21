@@ -5,7 +5,7 @@ const contenedorCarritoProductos = document.querySelector("#carrito-producto");
 const contenedorCarritoAcciones = document.querySelector("#carrito-acciones");
 const contenedorCarritoComprado = document.querySelector("#carrito-comprado");
 let botonesEliminar = document.querySelectorAll("#carrito-producto-eliminar");
-const botonVaciar = document.querySelector("#carrito-acciones-vaciar")
+const botonVaciar = document.querySelector("#carrito-acciones-vaciar");
 const contenedorTotal = document.querySelector("#total");
 const botonComprar = document.querySelector("#carrito-acciones-comprar");
 
@@ -25,10 +25,10 @@ function cargarProductosCarrito() {
             const div = document.createElement("div");
             div.classList.add("carrito-producto");        
             div.innerHTML = `                        
-            <img class="carrito-producto-imagen" src="${producto.imagen}" alt="${producto.titulo}">
+            <img class="carrito-producto-imagen" src="img/${producto.IMAGEN}" alt="${producto.NOMBRE}">
                 <div class="carrito-producto-titulo">
                     <small>Titulo</small>
-                    <h3>${producto.titulo}</h3>
+                    <h3>${producto.NOMBRE}</h3>
                 </div>
                 <div class="carrito-producto-cantidad">
                     <small>Cantidad</small>
@@ -36,13 +36,13 @@ function cargarProductosCarrito() {
                 </div>
                 <div class="carrito-producto-precio">
                     <small>Precio</small>
-                    <p>${producto.precio}</p>
+                    <p>$${producto.PRECIO}</p>
                 </div>
                 <div class="carrito-producto-subtotal">
                     <small>Subtotal</small>
-                    <p>${producto.precio * producto.cantidad}</p>
+                    <p>$${producto.PRECIO * producto.cantidad}</p>
                 </div>
-                <button class="carrito-producto-eliminar" id="${producto.id}"><i class="bi bi-trash3"></i></button> 
+                <button class="carrito-producto-eliminar" id="${producto.ID_PRODUCTO}"><i class="bi bi-trash3"></i></button> 
                 `;
 
             contenedorCarritoProductos.append(div);
@@ -69,23 +69,19 @@ function actualizarBotonesEliminar () {
 }
 
 function eliminarDelCarrito(e) {
-    const idBoton = e.currentTarget.id;
-    const index = productosEncarrito.findIndex(producto => producto.id === idBoton);
-    productosEncarrito.splice(index, 1);
-
-    cargarProductosCarrito();
-
-    localStorage.setItem("productos-en-carrito", JSON.stringify(productosEncarrito));
+    // Convertimos el ID del botón a número ya que en MySQL ID_PRODUCTO es un entero (INT)
+    const idBoton = Number(e.currentTarget.id);
+    const index = productosEncarrito.findIndex(producto => producto.ID_PRODUCTO === idBoton);
+    
+    if (index !== -1) {
+        productosEncarrito.splice(index, 1);
+        cargarProductosCarrito();
+        localStorage.setItem("productos-en-carrito", JSON.stringify(productosEncarrito));
+    }
 }
 
-botonVaciar.addEventListener("click",vaciarCarrito);
+botonVaciar.addEventListener("click", vaciarCarrito);
 
-function vaciarCarrito () {
-
-    productosEncarrito.length = 0;
-    localStorage.setItem("productos-en-carrito", JSON.stringify(productosEncarrito));
-    cargarProductosCarrito();
-}
 function vaciarCarrito() {
     const respuesta = confirm("¿Estás seguro de que quieres vaciar todo el carrito?");
     if (respuesta) {
@@ -94,8 +90,9 @@ function vaciarCarrito() {
         cargarProductosCarrito();
     }
 }
+
 function actualizarTotal() {
-    const totalCalculado = productosEncarrito.reduce((acc, producto) => acc + (producto.precio * producto.cantidad), 0);
+    const totalCalculado = productosEncarrito.reduce((acc, producto) => acc + (producto.PRECIO * producto.cantidad), 0);
 
     contenedorTotal.innerText = `$${totalCalculado}`;
 }  
@@ -103,12 +100,50 @@ function actualizarTotal() {
 botonComprar.addEventListener("click", comprarCarrito);
 
 function comprarCarrito() {
-    productosEncarrito.length = 0;
-    
-    localStorage.setItem("productos-en-carrito", JSON.stringify(productosEncarrito));
-    
-    contenedorCarritoVacio.classList.add("disabled");
-    contenedorCarritoProductos.classList.add("disabled");
-    contenedorCarritoAcciones.classList.add("disabled");
-    contenedorCarritoComprado.classList.remove("disabled"); 
+    if (!productosEncarrito || productosEncarrito.length === 0) {
+        alert("Tu carrito está vacío.");
+        return;
+    }
+
+    // Calculamos el total acumulado de la orden
+    const totalCompra = productosEncarrito.reduce((acc, p) => acc + (p.PRECIO * p.cantidad), 0);
+
+    // Estructuramos el objeto oficial para el backend
+    const datosOrden = {
+        total: totalCompra,
+        productos: productosEncarrito.map(producto => ({
+            id_producto: producto.ID_PRODUCTO,
+            cantidad: producto.cantidad,
+            subtotal: producto.PRECIO * producto.cantidad
+        }))
+    };
+
+    // Enviamos al endpoint oficial
+    fetch('/api/pedidos', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(datosOrden)
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('Error al procesar la orden completa');
+        return res.json();
+    })
+    .then(data => {
+        console.log("¡Éxito!", data.mensaje, "ID Generado:", data.id_pedido);
+
+        // Limpieza de la interfaz
+        productosEncarrito.length = 0;
+        localStorage.setItem("productos-en-carrito", JSON.stringify(productosEncarrito));
+        
+        contenedorCarritoVacio.classList.add("disabled");
+        contenedorCarritoProductos.classList.add("disabled");
+        contenedorCarritoAcciones.classList.add("disabled");
+        contenedorCarritoComprado.classList.remove("disabled");
+    })
+    .catch(error => {
+        console.error("❌ Error en el flujo oficial:", error);
+        alert("Hubo un problema al procesar tu pedido en la base de datos. Inténtalo de nuevo.");
+    });
 }

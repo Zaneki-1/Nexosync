@@ -25,7 +25,7 @@
                     </li>
                     <li>
                         <button class="boton-menu boton-categoria" id="btn-clientes" onclick="mostrarSeccion('clientes')">
-                            <i class="bi bi-person-vcard-fill"></i>Clientes
+                            <i class="bi bi-person-fill"></i>Clientes
                         </button>
                     </li>
                     <li>
@@ -84,7 +84,7 @@
                                     <input type="text" id="cliente-nombre" placeholder="Ej: Juan García" autocomplete="off">
                                 </div>
                                 <div class="form-grupo">
-                                    <label>Documento (CC / NIT)</label>
+                                    <label>Documento (CC / TI)</label>
                                     <input type="text" id="cliente-doc" placeholder="Ej: 1234567890">
                                 </div>
                             </div>
@@ -213,8 +213,8 @@
         </div>
     </div>
 
-    <script src="./js/mesas.js"></script>
-    <script src="./js/clientes.js"></script>
+        <script src="./js/mesas.js"></script>
+        <script src="./js/clientes.js"></script>
     <script>
         function mostrarSeccion(sec) {
             document.getElementById('seccion-mesas').style.display    = sec === 'mesas'    ? '' : 'none';

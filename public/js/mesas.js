@@ -1,21 +1,32 @@
 // ===== DATOS INICIALES DE MESAS =====
-const mesasIniciales = [
-    { id: 1, capacidad: 2, estado: "libre" },
-    { id: 2, capacidad: 4, estado: "libre" },
-    { id: 3, capacidad: 4, estado: "libre" },
-    { id: 4, capacidad: 6, estado: "libre" },
-    { id: 5, capacidad: 2, estado: "libre" },
-    { id: 6, capacidad: 4, estado: "libre" },
-    { id: 7, capacidad: 6, estado: "libre" },
-    { id: 8, capacidad: 4, estado: "libre" },
-    { id: 9, capacidad: 2, estado: "libre" },
-    { id: 10, capacidad: 8, estado: "libre" },
-    { id: 11, capacidad: 4, estado: "libre" },
-    { id: 12, capacidad: 6, estado: "libre" },
-];
+let mesas = [];
 
-// Cargar mesas desde localStorage o usar iniciales
-let mesas = JSON.parse(localStorage.getItem("nexo-mesas")) || mesasIniciales;
+function cargarMesasDesdeBD() {
+    fetch('/api/mesas')
+        .then(res => {
+            if (!res.ok) {
+                throw new Error('Error al traer las mesas del servidor');
+            }
+            return res.json();
+        })
+        .then(datos => {
+            // Mapeamos los datos de la base de datos (ID_MESA, NUMERO, etc.) 
+            mesas = datos.map(m => ({
+                id: m.ID_MESA,
+                numero: m.NUMERO,
+                capacidad: m.CAPACIDAD,
+                estado: m.ESTADO.toLowerCase() // Nos aseguramos de que esté en minúsculas ('libre', 'ocupado')
+            }));
+
+            console.log("Mesas cargadas desde la BD:", mesas);
+            
+            // ¡Llamamos a la función con el nombre correcto para pintar las mesas!
+            renderMesas();
+        })
+        .catch(error => {
+            console.error("Hubo un problema al cargar las mesas:", error);
+        });
+}
 
 const mesasGrid      = document.getElementById("mesas-grid");
 const modalOverlay   = document.getElementById("modal-overlay");
@@ -49,8 +60,8 @@ function renderMesas() {
         card.innerHTML = `
             <div class="mesa-glow"></div>
             <p class="mesa-numero">Mesa ${mesa.id}</p>
-            <i class="bi ${iconoEstado[mesa.estado]} mesa-icono"></i>
-            <span class="mesa-estado-badge">${labelEstado[mesa.estado]}</span>
+            <i class="bi ${iconoEstado[mesa.estado] || 'bi-question-circle'} mesa-icono"></i>
+            <span class="mesa-estado-badge">${labelEstado[mesa.estado] || 'Desconocido'}</span>
             <p class="mesa-capacidad">
                 <i class="bi bi-people-fill"></i> ${mesa.capacidad} personas
             </p>
@@ -98,17 +109,40 @@ btnEstados.forEach(btn => {
     btn.addEventListener("click", () => {
         if (!mesaSeleccionada) return;
 
-        // Actualizar estado
-        const index = mesas.findIndex(m => m.id === mesaSeleccionada.id);
-        mesas[index].estado = btn.dataset.estado;
+        // 1. DECLARAMOS LA VARIABLE (Asegúrate de que esta línea exista y esté bien escrita)
+        const nuevoEstado = btn.dataset.estado; 
+        const mesaId = mesaSeleccionada.id;
 
-        // Guardar en localStorage
-        localStorage.setItem("nexo-mesas", JSON.stringify(mesas));
+        // 2. Enviamos la actualización al backend
+        fetch(`/api/mesas/${mesaId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ estado: nuevoEstado }) // <-- Aquí se usa
+        })
+        .then(res => {
+            if (!res.ok) {
+                throw new Error('No se pudo actualizar el estado en el servidor');
+            }
+            return res.json();
+        })
+        .then(data => {
+            console.log(data.mensaje);
 
-        cerrarModal();
-        renderMesas();
+            // Actualizamos nuestro array local y redibujamos
+            const index = mesas.findIndex(m => m.id === mesaId);
+            mesas[index].estado = nuevoEstado;
+
+            cerrarModal();
+            renderMesas();
+        })
+        .catch(error => {
+            console.error("Error al guardar el estado de la mesa:", error);
+            alert("No se pudo guardar el cambio de estado. Inténtalo de nuevo.");
+        });
     });
 });
-
 // ===== INIT =====
-renderMesas();
+// En vez de renderizar mesas vacías inmediatamente, iniciamos la petición al backend
+cargarMesasDesdeBD();
