@@ -1,3 +1,11 @@
+// URL de tu backend en Render. Está repetida en cada archivo (para no
+// depender de un archivo extra), pero usamos "var" con esta comprobación
+// para que NO truene si esta página carga más de uno de estos archivos
+// a la vez (ej: mesas.js + clientes.js juntos en cajero.html).
+if (typeof API_URL === "undefined") {
+    var API_URL = "https://nexosync-backend.onrender.com";
+}
+
 const productosEncarrito = JSON.parse(localStorage.getItem("productos-en-carrito"));
 
 // Si el mesero venía de "Tomar Pedido" en una mesa, se lo mostramos aquí también
@@ -136,7 +144,7 @@ function comprarCarrito() {
     };
 
     // Enviamos al endpoint oficial
-    fetch('/api/pedidos', {
+    fetch(`${API_URL}/api/pedidos`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -153,7 +161,7 @@ function comprarCarrito() {
         // Si el pedido era para una mesa concreta, la marcamos como "ocupado"
         // automáticamente en la base de datos, para que el resto del equipo la vea así.
         if (idMesa) {
-            fetch(`/api/mesas/${idMesa}`, {
+            fetch(`${API_URL}/api/mesas/${idMesa}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ estado: 'ocupado' })

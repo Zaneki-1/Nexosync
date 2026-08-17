@@ -1,3 +1,11 @@
+// URL de tu backend en Render. Está repetida en cada archivo (para no
+// depender de un archivo extra), pero usamos "var" con esta comprobación
+// para que NO truene si esta página carga más de uno de estos archivos
+// a la vez (ej: mesas.js + clientes.js juntos en cajero.html).
+if (typeof API_URL === "undefined") {
+    var API_URL = "https://nexosync-backend.onrender.com";
+}
+
 // js/mesero-cliente.js
 // Maneja el formulario "Datos del Cliente" que aparece cuando el mesero
 // pulsa "Tomar Pedido" en una mesa. Al enviarlo:
@@ -57,7 +65,7 @@ if (formCliente) {
         btnClienteContinuar.innerText = 'Guardando...';
 
         try {
-            const respuesta = await fetch('/api/clientes', {
+            const respuesta = await fetch(`${API_URL}/api/clientes`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ nombre, telefono, correo })

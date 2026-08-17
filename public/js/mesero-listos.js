@@ -1,3 +1,11 @@
+// URL de tu backend en Render. Está repetida en cada archivo (para no
+// depender de un archivo extra), pero usamos "var" con esta comprobación
+// para que NO truene si esta página carga más de uno de estos archivos
+// a la vez (ej: mesas.js + clientes.js juntos en cajero.html).
+if (typeof API_URL === "undefined") {
+    var API_URL = "https://nexosync-backend.onrender.com";
+}
+
 // js/mesero-listos.js
 // Panel de SOLO LECTURA: muestra los pedidos que el cocinero ya marcó como "listo".
 // No tiene botones para cambiar nada a propósito: el mesero solo viene aquí a mirar
@@ -9,7 +17,7 @@ async function cargarPedidosListos() {
     if (!listosGrid) return; // por si este script se carga en otra página sin este panel
 
     try {
-        const respuesta = await fetch('/api/pedidos/listos');
+        const respuesta = await fetch(`${API_URL}/api/pedidos/listos`);
         if (!respuesta.ok) throw new Error('Error al obtener los pedidos listos');
 
         const pedidos = await respuesta.json();

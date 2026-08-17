@@ -1,8 +1,16 @@
+// URL de tu backend en Render. Está repetida en cada archivo (para no
+// depender de un archivo extra), pero usamos "var" con esta comprobación
+// para que NO truene si esta página carga más de uno de estos archivos
+// a la vez (ej: mesas.js + clientes.js juntos en cajero.html).
+if (typeof API_URL === "undefined") {
+    var API_URL = "https://nexosync-backend.onrender.com";
+}
+
 // ===== DATOS INICIALES DE MESAS =====
 let mesas = [];
 
 function cargarMesasDesdeBD() {
-    fetch('/api/mesas')
+    fetch(`${API_URL}/api/mesas`)
         .then(res => {
             if (!res.ok) {
                 throw new Error('Error al traer las mesas del servidor');
@@ -119,7 +127,7 @@ btnEstados.forEach(btn => {
         const mesaId = mesaSeleccionada.id;
 
         // 2. Enviamos la actualización al backend
-        fetch(`/api/mesas/${mesaId}`, {
+        fetch(`${API_URL}/api/mesas/${mesaId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'

@@ -1,3 +1,11 @@
+// URL de tu backend en Render. Está repetida en cada archivo (para no
+// depender de un archivo extra), pero usamos "var" con esta comprobación
+// para que NO truene si esta página carga más de uno de estos archivos
+// a la vez (ej: mesas.js + clientes.js juntos en cajero.html).
+if (typeof API_URL === "undefined") {
+    var API_URL = "https://nexosync-backend.onrender.com";
+}
+
 // js/clientes.js — Pantalla del Cajero: cobrar un pedido y generar su factura.
 //
 // Flujo real (ya no es una simulación):
@@ -37,7 +45,7 @@ async function poblarSelectMesas() {
     selectMesa.innerHTML = `<option value="">— Seleccionar —</option>`;
 
     try {
-        const respuesta = await fetch('/api/mesas');
+        const respuesta = await fetch(`${API_URL}/api/mesas`);
         if (!respuesta.ok) throw new Error('Error al obtener las mesas');
         const mesas = await respuesta.json();
 
@@ -64,7 +72,7 @@ selectMesa.addEventListener("change", async () => {
     if (!idMesa) return;
 
     try {
-        const respuesta = await fetch(`/api/mesas/${idMesa}/pedido-activo`);
+        const respuesta = await fetch(`${API_URL}/api/mesas/${idMesa}/pedido-activo`);
 
         if (respuesta.status === 404) {
             mostrarMensajeResumen("Esta mesa no tiene un pedido activo por cobrar.");
@@ -81,7 +89,7 @@ selectMesa.addEventListener("change", async () => {
         inputEmail.value  = pedidoActivo.CORREO || "";
 
         // Traemos los productos de ese pedido
-        const respuestaDetalle = await fetch(`/api/pedidos/${pedidoActivo.ID_PEDIDO}/detalle`);
+        const respuestaDetalle = await fetch(`${API_URL}/api/pedidos/${pedidoActivo.ID_PEDIDO}/detalle`);
         if (!respuestaDetalle.ok) throw new Error('Error al obtener el detalle del pedido');
         productosDelPedido = await respuestaDetalle.json();
 
@@ -181,7 +189,7 @@ btnGenerar.addEventListener("click", async () => {
     btnGenerar.innerText = "Generando...";
 
     try {
-        const respuesta = await fetch('/api/facturas', {
+        const respuesta = await fetch(`${API_URL}/api/facturas`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

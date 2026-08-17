@@ -1,7 +1,13 @@
 const express = require('express');
 const session = require('express-session');
+const cors = require('cors');
 const db = require('./db');
 const app = express();
+
+// CORS: le decimos al navegador que SÍ está permitido que tu frontend
+// (que ahora vive en un dominio distinto al backend) le pida datos a esta API.
+// Sin esto, el navegador bloquea las peticiones aunque el backend responda bien.
+app.use(cors());
 
 app.use(express.json());
 app.use(express.static('public')); 

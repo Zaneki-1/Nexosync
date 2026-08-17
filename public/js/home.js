@@ -1,9 +1,17 @@
+// URL de tu backend en Render. Está repetida en cada archivo (para no
+// depender de un archivo extra), pero usamos "var" con esta comprobación
+// para que NO truene si esta página carga más de uno de estos archivos
+// a la vez (ej: mesas.js + clientes.js juntos en cajero.html).
+if (typeof API_URL === "undefined") {
+    var API_URL = "https://nexosync-backend.onrender.com";
+}
+
 // Definimos la variable productos vacía para recibir los datos de MySQL
 let productos = [];
 
 // Hacemos la consulta al servidor local apenas se cargue el DOM
 document.addEventListener('DOMContentLoaded', () => {
-    fetch('/api/productos')
+    fetch(`${API_URL}/api/productos`)
         .then(response => response.json())
         .then(datos => {
             productos = datos; // Llenamos el array con la respuesta de la base de datos

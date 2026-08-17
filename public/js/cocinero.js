@@ -1,3 +1,11 @@
+// URL de tu backend en Render. Está repetida en cada archivo (para no
+// depender de un archivo extra), pero usamos "var" con esta comprobación
+// para que NO truene si esta página carga más de uno de estos archivos
+// a la vez (ej: mesas.js + clientes.js juntos en cajero.html).
+if (typeof API_URL === "undefined") {
+    var API_URL = "https://nexosync-backend.onrender.com";
+}
+
 // js/cocinero.js
 // Variable global para rastrear qué pedido está mirando el cocinero en el modal
 let pedidoActivoId = null;
@@ -17,7 +25,7 @@ const ESTILOS_ESTADO = {
 // ===== CARGAR Y DIBUJAR LOS PEDIDOS REALES DESDE MYSQL =====
 async function cargarPedidos() {
     try {
-        const respuesta = await fetch('/api/pedidos');
+        const respuesta = await fetch(`${API_URL}/api/pedidos`);
         if (!respuesta.ok) throw new Error('Error al obtener los pedidos');
 
         const pedidos = await respuesta.json();
@@ -64,7 +72,7 @@ async function abrirPedido(idPedido, origen) {
 
     try {
         // Petición directa a tu servidor Express
-        const respuesta = await fetch(`/api/pedidos/${idPedido}/detalle`);
+        const respuesta = await fetch(`${API_URL}/api/pedidos/${idPedido}/detalle`);
 
         if (!respuesta.ok) throw new Error("Error al obtener el detalle de la comanda");
 
@@ -105,7 +113,7 @@ async function actualizarEstadoPedido(nuevoEstado) {
     if (!pedidoActivoId) return;
 
     try {
-        const respuesta = await fetch(`/api/pedidos/${pedidoActivoId}/estado`, {
+        const respuesta = await fetch(`${API_URL}/api/pedidos/${pedidoActivoId}/estado`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ estado: nuevoEstado })
