@@ -66,6 +66,7 @@
                     const datos = await res.json();
                     localStorage.setItem('nexo-nombre', datos.nombre);
                     localStorage.setItem('nexo-cargo', datos.cargo.toLowerCase());
+                    localStorage.setItem('nexo-id-empleado', datos.id_empleado);
                     
                     // La redirección SOLO ocurre si la respuesta del servidor es exitosa
                     window.location.href = 'principal.html';

@@ -1,18 +1,63 @@
-// js/cocina.js
+// js/cocinero.js
 // Variable global para rastrear qué pedido está mirando el cocinero en el modal
-let pedidoActivoId = null;      
+let pedidoActivoId = null;
 
+const gridPedidos = document.getElementById('pedidos-grid');
 const modalOverlay = document.getElementById('modal-overlay');
 const modalTitulo = document.getElementById('modal-titulo-pedido');
 const modalProductosLista = document.getElementById('modal-productos-lista');
 
+// Traduce el estado que viene de MySQL a la clase de color y al texto del badge
+const ESTILOS_ESTADO = {
+    pendiente:   { clase: 'libre',         texto: 'Pendiente' },
+    preparacion: { clase: 'mantenimiento', texto: 'En Preparación' },
+    listo:       { clase: 'ocupado',       texto: 'Listo' }
+};
+
+// ===== CARGAR Y DIBUJAR LOS PEDIDOS REALES DESDE MYSQL =====
+async function cargarPedidos() {
+    try {
+        const respuesta = await fetch('/api/pedidos');
+        if (!respuesta.ok) throw new Error('Error al obtener los pedidos');
+
+        const pedidos = await respuesta.json();
+        gridPedidos.innerHTML = '';
+
+        if (pedidos.length === 0) {
+            gridPedidos.innerHTML = `<p style="color:#999; text-align:center; padding:1rem;">No hay pedidos activos por ahora.</p>`;
+            return;
+        }
+
+        pedidos.forEach(pedido => {
+            const estilo = ESTILOS_ESTADO[pedido.ESTADO] || ESTILOS_ESTADO.pendiente;
+
+            const card = document.createElement('div');
+            card.className = `mesa-card ${estilo.clase}`;
+            card.onclick = () => abrirPedido(pedido.ID_PEDIDO, `Mesa ${pedido.ID_MESA}`);
+            card.innerHTML = `
+                <div class="mesa-numero">Pedido #${pedido.ID_PEDIDO}</div>
+                <div class="mesa-capacidad"><i class="bi bi-clock"></i> ${pedido.HORA}</div>
+                <div class="mesa-icono"><i class="bi bi-receipt"></i></div>
+                <span class="mesa-estado-badge">${estilo.texto}</span>
+                <div class="mesa-capacidad">${pedido.total_productos} producto(s)</div>
+                <div class="mesa-glow"></div>
+            `;
+            gridPedidos.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error('Error al cargar los pedidos:', error);
+        gridPedidos.innerHTML = `<p style="color:#ff4a4a; text-align:center; padding:1rem;">No se pudieron cargar los pedidos.</p>`;
+    }
+}
+
 // ===== ABRIR PEDIDO (CONEXIÓN REAL A NODE.JS + MYSQL) =====
 async function abrirPedido(idPedido, origen) {
     pedidoActivoId = idPedido; // Guardamos el ID del pedido abierto
-    
+
     modalTitulo.innerText = `Pedido #${idPedido}`;
     document.getElementById('modal-origen-pedido').innerText = `Origen: ${origen}`;
-    
+
     // Feedback visual mientras el servidor responde
     modalProductosLista.innerHTML = `<p style="color: #999; text-align: center; padding: 1rem;">Cargando cocina...</p>`;
     modalOverlay.classList.add('visible');
@@ -20,11 +65,11 @@ async function abrirPedido(idPedido, origen) {
     try {
         // Petición directa a tu servidor Express
         const respuesta = await fetch(`/api/pedidos/${idPedido}/detalle`);
-        
+
         if (!respuesta.ok) throw new Error("Error al obtener el detalle de la comanda");
-        
+
         // Recibimos el array con el INNER JOIN ya procesado [{nombre_producto, cantidad}, ...]
-        const productosDelPedido = await respuesta.json(); 
+        const productosDelPedido = await respuesta.json();
         modalProductosLista.innerHTML = "";
 
         if (productosDelPedido.length === 0) {
@@ -55,44 +100,33 @@ document.getElementById('btn-cerrar-modal').addEventListener('click', () => {
     pedidoActivoId = null;
 });
 
-// ===== CAMBIO VISUAL EN TIEMPO REAL =====
-function actualizarEstadoPedido(nuevoEstado) {
+// ===== CAMBIO DE ESTADO: AHORA SÍ SE GUARDA EN MYSQL =====
+async function actualizarEstadoPedido(nuevoEstado) {
     if (!pedidoActivoId) return;
 
-    // 1. Buscamos todas las tarjetas en la pantalla
-    const tarjetas = document.querySelectorAll('.mesa-card');
-    let tarjetaEncontrada = null;
+    try {
+        const respuesta = await fetch(`/api/pedidos/${pedidoActivoId}/estado`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ estado: nuevoEstado })
+        });
 
-    // 2. Buscamos cuál tarjeta coincide con el pedido activo
-    tarjetas.forEach(tarjeta => {
-        if (tarjeta.outerHTML.includes(`abrirPedido(${pedidoActivoId}`)) {
-            tarjetaEncontrada = tarjeta;
-        }
-    });
+        if (!respuesta.ok) throw new Error('No se pudo actualizar el estado en el servidor');
 
-    // 3. Si la encontramos, alteramos su comportamiento visual
-    if (tarjetaEncontrada) {
-        // Limpiamos los estados anteriores de la tarjeta
-        tarjetaEncontrada.classList.remove('libre', 'mantenimiento', 'ocupado');
-        
-        const badgeEstado = tarjetaEncontrada.querySelector('.mesa-estado-badge');
+        // Cerramos el modal y volvemos a pedir la lista actualizada a MySQL
+        modalOverlay.classList.remove('visible');
+        pedidoActivoId = null;
+        await cargarPedidos();
 
-        // Aplicamos la lógica visual correspondiente a cada botón
-        if (nuevoEstado === 'pendiente') {
-            tarjetaEncontrada.classList.add('libre'); 
-            if (badgeEstado) badgeEstado.innerText = "Pendiente";
-        } 
-        else if (nuevoEstado === 'preparacion') {
-            tarjetaEncontrada.classList.add('mantenimiento'); 
-            if (badgeEstado) badgeEstado.innerText = "En Preparación";
-        } 
-        else if (nuevoEstado === 'listo') {
-            tarjetaEncontrada.classList.add('ocupado'); 
-            if (badgeEstado) badgeEstado.innerText = "Listo";
-        }
+    } catch (error) {
+        console.error('Error al actualizar el estado del pedido:', error);
+        alert('No se pudo guardar el cambio de estado. Inténtalo de nuevo.');
     }
-
-    // Cerrar el modal tras cambiar el estado
-    modalOverlay.classList.remove('visible');
-    pedidoActivoId = null;
 }
+
+// ===== INICIO: cargamos los pedidos apenas abre la página =====
+cargarPedidos();
+
+// Refrescamos automáticamente cada 10 segundos, así el cocinero
+// ve pedidos nuevos sin tener que recargar la página a mano.
+setInterval(cargarPedidos, 10000);

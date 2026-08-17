@@ -11,6 +11,12 @@
 </head>
 <body>
     <div class="wrapper">
+        <header class="header-mobile">
+            <h1 class="logo">Nexosync</h1>
+            <button class="open-menu" id="open-menu">
+                <i class="bi bi-list"></i>
+            </button>
+        </header>
         <aside>
             <header>
                 <h1 class="logo">Nexosync</h1>
@@ -20,6 +26,11 @@
                     <li>
                         <button class="boton-menu boton-categoria active" id="btn-mesas" onclick="mostrarSeccion('mesas')">
                             <i class="bi bi-grid-3x3-gap-fill"></i>Mesas
+                        </button>
+                    </li>
+                    <li>
+                        <button class="boton-menu boton-categoria" id="btn-listos" onclick="mostrarSeccion('listos')">
+                            <i class="bi bi-check2-circle"></i>Pedidos Listos
                         </button>
                     </li>
                     <li>
@@ -70,6 +81,19 @@
                 </div>
                 <div class="mesas-grid" id="mesas-grid"></div>
             </section>
+
+            <!-- ===== SECCIÓN PEDIDOS LISTOS (SOLO LECTURA) ===== -->
+            <section id="seccion-listos" style="display:none;">
+                <div class="mesas-header">
+                    <h2 class="titulo-principal">Pedidos Listos Para Entregar</h2>
+                </div>
+                <p style="color:#999; margin-top:-0.5rem;">
+                    Estos pedidos ya fueron marcados como "Listo" por cocina. Esta pantalla es solo informativa, no se puede modificar aquí.
+                </p>
+                <div class="mesas-grid" id="listos-grid">
+                    <p style="color:#999; text-align:center; padding:1rem;">Cargando...</p>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -90,14 +114,58 @@
                 <label>Capacidad:</label>
                 <span id="modal-capacidad">—</span>
             </div>
+            <button class="boton-menu" id="btn-tomar-pedido" style="width:100%; margin-top:1rem; justify-content:center;">
+                <i class="bi bi-egg-fried"></i> Tomar Pedido Para Esta Mesa
+            </button>
         </div>
     </div>
 
+    <!-- Modal Datos del Cliente (aparece al pulsar "Tomar Pedido") -->
+    <div class="modal-overlay" id="modal-cliente-overlay">
+        <div class="modal-mesa">
+            <div class="modal-header">
+                <h3>Datos del Cliente</h3>
+                <button class="modal-cerrar" id="modal-cliente-cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <p class="modal-subtitulo" id="modal-cliente-mesa-texto">Antes de tomar el pedido, ingresa los datos del cliente:</p>
+
+            <form id="form-cliente">
+                <label class="campo-cliente">
+                    Nombre completo
+                    <input type="text" id="cliente-nombre-input" class="input-cliente" placeholder="Ej: Andrés Mendoza" required>
+                </label>
+                <label class="campo-cliente">
+                    Teléfono
+                    <input type="tel" id="cliente-telefono-input" class="input-cliente" placeholder="Ej: 3101234567" required>
+                </label>
+                <label class="campo-cliente">
+                    Correo (opcional)
+                    <input type="email" id="cliente-correo-input" class="input-cliente" placeholder="Ej: correo@ejemplo.com">
+                </label>
+                <p id="modal-cliente-error" style="color:#ef4444; font-size:.82rem; display:none;"></p>
+                <button type="submit" class="boton-menu" id="btn-cliente-continuar" style="width:100%; margin-top:1rem; justify-content:center;">
+                    <i class="bi bi-check-circle"></i> Continuar Al Pedido
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="./js/responsive-menu.js"></script>
     <script src="./js/mesas.js"></script>
+    <script src="./js/mesero-listos.js"></script>
+    <script src="./js/mesero-cliente.js"></script>
     <script>
         function mostrarSeccion(sec) {
             document.querySelectorAll('.boton-categoria').forEach(b => b.classList.remove('active'));
             document.getElementById('btn-' + sec).classList.add('active');
+
+            document.getElementById('seccion-mesas').style.display = (sec === 'mesas') ? '' : 'none';
+            document.getElementById('seccion-listos').style.display = (sec === 'listos') ? '' : 'none';
+
+            // Cada vez que el mesero entra a "Pedidos Listos", refrescamos de una vez
+            if (sec === 'listos' && typeof cargarPedidosListos === 'function') {
+                cargarPedidosListos();
+            }
         }
     </script>
 </body>

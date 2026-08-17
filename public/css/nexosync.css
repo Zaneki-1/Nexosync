@@ -50,7 +50,7 @@ body{
     padding: 20px 50px;
 }
 .opciones a:last-child {
-    border-right: none; /* Quita la Ãºltima lÃ­nea */
+    border-right: none; /* Quita la última línea */
 }
 .boton1:hover,.boton2:hover,.boton3:hover,.boton4:hover,.boton5:hover{
     background-color:#303030;
@@ -168,4 +168,62 @@ body{
     width: 35px;
     height: auto;
     opacity: 0.7;
+}
+/* ===== MODO CELULAR ===== */
+@media screen and (max-width: 700px) {
+    .barranav {
+        flex-direction: column;
+        gap: .75rem;
+        padding: 1rem;
+    }
+    .opciones {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .boton1, .boton2, .boton3, .boton4, .boton5 {
+        padding: .6rem 1rem;
+        font-size: .85rem;
+    }
+    .opciones a {
+        padding: .6rem 1rem;
+        border-right: none;
+    }
+    .logo {
+        font-size: 30px;
+    }
+    .textoprin {
+        flex-direction: column;
+        text-align: center;
+        padding: 2rem 1.25rem;
+        gap: 1.5rem;
+    }
+    .textoprin2 {
+        align-items: center;
+        text-align: center;
+    }
+    .texto1 {
+        font-size: 34px;
+    }
+    .texto2 {
+        font-size: 22px;
+    }
+    .texto3 {
+        max-width: 100%;
+    }
+    .textosec {
+        flex-direction: column-reverse;
+        padding: 1.5rem 1.25rem;
+        gap: 1.5rem;
+        text-align: center;
+    }
+    .columna-texto {
+        text-align: center;
+    }
+    .texto5 li {
+        text-align: center;
+    }
+    .imagenprin {
+        width: 100%;
+        max-width: 320px;
+    }
 }

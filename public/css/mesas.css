@@ -318,3 +318,58 @@
     font-weight: 700;
 }
 
+
+/* ===== FORMULARIO DE DATOS DEL CLIENTE (modal "Tomar Pedido") ===== */
+.campo-cliente {
+    display: block;
+    color: #aaa;
+    font-size: .82rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.input-cliente {
+    display: block;
+    width: 100%;
+    margin-top: .4rem;
+    padding: .7rem .9rem;
+    border-radius: .8rem;
+    border: 1px solid rgba(97,23,206,.3);
+    background: rgba(255,255,255,.04);
+    color: #E0E0E0;
+    font-size: .9rem;
+    outline: none;
+    transition: border-color .2s;
+}
+
+.input-cliente:focus {
+    border-color: #6117CE;
+}
+
+/* ===== MODO CELULAR ===== */
+@media screen and (max-width: 700px) {
+    .mesas-resumen {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .mesas-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: .75rem;
+    }
+    .mesas-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .modal-mesa {
+        width: 90%;
+        max-width: 22rem;
+    }
+}
+
+@media screen and (max-width: 420px) {
+    .mesas-resumen {
+        grid-template-columns: 1fr 1fr;
+    }
+    .mesas-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -19,7 +19,12 @@ function cargarMesasDesdeBD() {
             }));
 
             console.log("Mesas cargadas desde la BD:", mesas);
-            
+
+            // Guardamos una copia en localStorage con este mismo formato
+            // (id, numero, capacidad, estado) para que otras pantallas,
+            // como clientes.js, puedan leer la lista de mesas también.
+            localStorage.setItem("nexo-mesas", JSON.stringify(mesas));
+
             // ¡Llamamos a la función con el nombre correcto para pintar las mesas!
             renderMesas();
         })
@@ -133,6 +138,7 @@ btnEstados.forEach(btn => {
             // Actualizamos nuestro array local y redibujamos
             const index = mesas.findIndex(m => m.id === mesaId);
             mesas[index].estado = nuevoEstado;
+            localStorage.setItem("nexo-mesas", JSON.stringify(mesas));
 
             cerrarModal();
             renderMesas();
@@ -143,6 +149,31 @@ btnEstados.forEach(btn => {
         });
     });
 });
+
+// ===== TOMAR PEDIDO PARA LA MESA SELECCIONADA =====
+const btnTomarPedido = document.getElementById("btn-tomar-pedido");
+if (btnTomarPedido) {
+    btnTomarPedido.addEventListener("click", () => {
+        if (!mesaSeleccionada) return;
+
+        if (mesaSeleccionada.estado === "mantenimiento") {
+            alert("Esta mesa está en mantenimiento, no se le puede tomar pedido.");
+            return;
+        }
+
+        // Guardamos el ID ANTES de cerrar el modal, porque cerrarModal()
+        // pone mesaSeleccionada en null (si lo hacemos al revés, se pierde el dato)
+        const idMesaParaPedido = mesaSeleccionada.id;
+
+        // Ya no redirigimos directo: primero pedimos los datos del cliente.
+        // abrirModalCliente() vive en mesero-cliente.js
+        cerrarModal();
+        if (typeof abrirModalCliente === "function") {
+            abrirModalCliente(idMesaParaPedido);
+        }
+    });
+}
+
 // ===== INIT =====
 // En vez de renderizar mesas vacías inmediatamente, iniciamos la petición al backend
 cargarMesasDesdeBD();

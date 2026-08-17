@@ -11,11 +11,11 @@ app.use(session({
     saveUninitialized: false
 }));
 
-// LOGIN — recibe usuario y contraseña, busca en EMPLEADO
+// LOGIN — recibe usuario y contraseña, busca en empleado
 app.post('/login', (req, res) => {
     const { usuario, contraseña } = req.body;
     db.query(
-        'SELECT * FROM EMPLEADO WHERE USUARIO = ? AND CONTRASEÑA = ?',
+        'SELECT * FROM empleado WHERE USUARIO = ? AND CONTRASEÑA = ?',
         [usuario, contraseña],
         (err, resultados) => {
             if (err) {
@@ -28,6 +28,7 @@ app.post('/login', (req, res) => {
             const empleado = resultados[0];
             req.session.empleado = empleado; // guarda la sesión
             res.json({
+                id_empleado: empleado.ID_EMPLEADO,
                 nombre: empleado.NOMBRE_EMPLEADO,
                 cargo: empleado.CARGO
             });
@@ -37,11 +38,12 @@ app.post('/login', (req, res) => {
 
 // GET EMPLEADOS — para mostrar en home.html (admin)
 app.get('/empleados', (req, res) => {
-    db.query('SELECT * FROM EMPLEADO', (err, resultados) => {
+    db.query('SELECT * FROM empleado', (err, resultados) => {
         if (err) return res.status(500).json({ error: err });
         res.json(resultados);
     });
 });
+
 app.get('/api/productos', (req, res) => {
     db.query('SELECT * FROM producto', (err, resultados) => {
         if (err) {
@@ -58,9 +60,9 @@ app.post('/registrarse', (req, res) => {
     if (!nombre || !apellido || !cargo || !usuario || !contraseña) {
         return res.status(400).json({ error: 'Todos los campos son obligatorios' });
     }
-    // Consulta SQL usando los nombres EXACTOS de tus columnas en Workbench
+    // Consulta SQL usando minúsculas para el nombre de la tabla
     const querySQL = `
-        INSERT INTO EMPLEADO (NOMBRE_EMPLEADO, APELLIDO_EMPLEADO, CARGO, USUARIO, CONTRASEÑA) 
+        INSERT INTO empleado (NOMBRE_EMPLEADO, APELLIDO_EMPLEADO, CARGO, USUARIO, CONTRASEÑA) 
         VALUES (?, ?, ?, ?, ?)
     `;
     db.query(
@@ -89,6 +91,7 @@ app.get('/api/mesas', (req, res) => {
         res.json(resultados);
     });
 });
+
 // Ruta para actualizar el estado de una mesa específica
 app.put('/api/mesas/:id', (req, res) => {
     const { id } = req.params;
@@ -104,34 +107,68 @@ app.put('/api/mesas/:id', (req, res) => {
         res.json({ mensaje: `Mesa ${id} actualizada a estado: ${estado} con éxito` });
     });
 });
+
+// POST CLIENTE — "buscar o crear" para evitar clientes duplicados.
+app.post('/api/clientes', (req, res) => {
+    const { nombre, telefono, correo } = req.body;
+
+    if (!nombre || !telefono) {
+        return res.status(400).json({ error: 'El nombre y el teléfono del cliente son obligatorios' });
+    }
+
+    const queryBuscar = 'SELECT ID_CLIENTE FROM cliente WHERE TELEFONO = ?';
+    db.query(queryBuscar, [telefono], (errBuscar, resultados) => {
+        if (errBuscar) {
+            console.error('Error al buscar el cliente:', errBuscar);
+            return res.status(500).json({ error: 'Error al buscar el cliente' });
+        }
+
+        // Ya existe un cliente con ese teléfono: NO creamos uno nuevo, reutilizamos el ID
+        if (resultados.length > 0) {
+            return res.json({ id_cliente: resultados[0].ID_CLIENTE, nuevo: false });
+        }
+
+        // No existe todavía: lo registramos por primera vez
+        const queryInsertar = 'INSERT INTO cliente (NOMBRE, TELEFONO, CORREO) VALUES (?, ?, ?)';
+        db.query(queryInsertar, [nombre, telefono, correo || null], (errInsertar, resultado) => {
+            if (errInsertar) {
+                console.error('Error al registrar el cliente:', errInsertar);
+                return res.status(500).json({ error: 'Error al registrar el cliente' });
+            }
+            res.status(201).json({ id_cliente: resultado.insertId, nuevo: true });
+        });
+    });
+});
+
 app.post('/api/pedidos', (req, res) => {
-    const { total, productos } = req.body;
+    const { total, productos, id_empleado, id_mesa, id_cliente } = req.body;
 
     if (!productos || productos.length === 0) {
         return res.status(400).json({ error: 'El carrito está vacío.' });
     }
 
-    // Usamos ID_MESA = 1 e ID_EMPLEADO = 1 fijos de forma provisional. 
-    // ID_CLIENTE se envía como NULL para que no te bloquee el desarrollo.
+    const idEmpleadoFinal = id_empleado || 1;
+    const idMesaFinal = id_mesa || 1;
+    const idClienteFinal = id_cliente || null;
+
     const queryPedido = `
-        INSERT INTO pedido (FECHA, HORA, TOTAL, ID_MESA, ID_EMPLEADO, ID_CLIENTE) 
-        VALUES (CURDATE(), CURTIME(), ?, 1, 1, NULL)
+        INSERT INTO pedido (FECHA, HORA, TOTAL, ID_MESA, ID_EMPLEADO, ID_CLIENTE, ESTADO) 
+        VALUES (CURDATE(), CURTIME(), ?, ?, ?, ?, 'pendiente')
     `;
 
     // PASO 1: Insertar la cabecera en la tabla 'pedido'
-    db.query(queryPedido, [total], (errPedido, resultadoPedido) => {
+    db.query(queryPedido, [total, idMesaFinal, idEmpleadoFinal, idClienteFinal], (errPedido, resultadoPedido) => {
         if (errPedido) {
             console.error("❌ Error al insertar en la tabla pedido:", errPedido);
             return res.status(500).json({ error: 'Hubo un problema al crear el pedido en la base de datos.' });
         }
 
-        // ¡Aquí está la magia! Recuperamos el ID que MySQL generó automáticamente
         const nuevoIdPedido = resultadoPedido.insertId;
         console.log(`Pedido creado con éxito ID Asignado: ${nuevoIdPedido}`);
 
         // PASO 2: Mapeamos el array del carrito usando el ID real que acabamos de obtener
         const valoresDetalles = productos.map(p => [
-            nuevoIdPedido, // <-- El ID dinámico e incremental
+            nuevoIdPedido,
             p.id_producto,
             p.cantidad,
             p.subtotal
@@ -158,13 +195,175 @@ app.post('/api/pedidos', (req, res) => {
     });
 });
 
-    
+// GET PEDIDOS LISTOS — para el panel de solo lectura en mesero.html
+app.get('/api/pedidos/listos', (req, res) => {
+    const query = `
+        SELECT 
+            p.ID_PEDIDO,
+            p.ESTADO,
+            p.HORA,
+            p.ID_MESA,
+            COUNT(d.ID_DETALLE) AS total_productos
+        FROM pedido p
+        LEFT JOIN detalle d ON d.ID_PEDIDO = p.ID_PEDIDO
+        WHERE p.ESTADO = 'listo'
+        GROUP BY p.ID_PEDIDO, p.ESTADO, p.HORA, p.ID_MESA
+        ORDER BY p.ID_PEDIDO DESC
+    `;
+    db.query(query, (err, resultados) => {
+        if (err) {
+            console.error("Error al consultar los pedidos listos:", err);
+            return res.status(500).json({ error: 'Error al obtener los pedidos listos' });
+        }
+        res.json(resultados);
+    });
+});
 
-app.listen(3000, () => console.log('Servidor en http://localhost:3000'));
-app.use(express.static('public'));
-const PORT = 3000;
+// GET PEDIDO ACTIVO DE UNA MESA
+app.get('/api/mesas/:id/pedido-activo', (req, res) => {
+    const { id } = req.params;
+    const query = `
+        SELECT 
+            p.ID_PEDIDO, p.TOTAL, p.ESTADO, p.HORA, p.ID_MESA, p.ID_EMPLEADO,
+            c.ID_CLIENTE, c.NOMBRE, c.DOCUMENTO, c.TELEFONO, c.CORREO
+        FROM pedido p
+        LEFT JOIN cliente c ON c.ID_CLIENTE = p.ID_CLIENTE
+        WHERE p.ID_MESA = ? AND p.ESTADO != 'facturado'
+        ORDER BY p.ID_PEDIDO DESC
+        LIMIT 1
+    `;
+    db.query(query, [id], (err, resultados) => {
+        if (err) {
+            console.error('Error al buscar el pedido activo de la mesa:', err);
+            return res.status(500).json({ error: 'Error al buscar el pedido activo' });
+        }
+        if (resultados.length === 0) {
+            return res.status(404).json({ error: 'Esta mesa no tiene un pedido activo por cobrar' });
+        }
+        res.json(resultados[0]);
+    });
+});
 
-// Al poner '0.0.0.0', le dices a Node que escuche a cualquier dispositivo de tu red local
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(`   - Red WiFi: http://10.200.253.52:${PORT}`);
+// GET LISTA DE PEDIDOS ACTIVOS — para dibujar las tarjetas en cocinero.html
+app.get('/api/pedidos', (req, res) => {
+    const query = `
+        SELECT 
+            p.ID_PEDIDO,
+            p.ESTADO,
+            p.HORA,
+            p.ID_MESA,
+            COUNT(d.ID_DETALLE) AS total_productos
+        FROM pedido p
+        LEFT JOIN detalle d ON d.ID_PEDIDO = p.ID_PEDIDO
+        WHERE p.ESTADO NOT IN ('listo', 'facturado')
+        GROUP BY p.ID_PEDIDO, p.ESTADO, p.HORA, p.ID_MESA
+        ORDER BY p.ID_PEDIDO DESC
+    `;
+    db.query(query, (err, resultados) => {
+        if (err) {
+            console.error("Error al consultar los pedidos:", err);
+            return res.status(500).json({ error: 'Error al obtener los pedidos' });
+        }
+        res.json(resultados);
+    });
+});
+
+// GET DETALLE DE UN PEDIDO
+app.get('/api/pedidos/:id/detalle', (req, res) => {
+    const { id } = req.params;
+    const query = `
+        SELECT 
+            pr.NOMBRE AS nombre_producto,
+            d.CANTIDAD AS cantidad,
+            d.SUBTOTAL AS subtotal
+        FROM detalle d
+        INNER JOIN producto pr ON pr.ID_PRODUCTO = d.ID_PRODUCTO
+        WHERE d.ID_PEDIDO = ?
+    `;
+    db.query(query, [id], (err, resultados) => {
+        if (err) {
+            console.error("Error al consultar el detalle del pedido:", err);
+            return res.status(500).json({ error: 'Error al obtener el detalle del pedido' });
+        }
+        res.json(resultados);
+    });
+});
+
+// PUT ACTUALIZAR ESTADO DE UN PEDIDO
+app.put('/api/pedidos/:id/estado', (req, res) => {
+    const { id } = req.params;
+    const { estado } = req.body;
+
+    const query = 'UPDATE pedido SET ESTADO = ? WHERE ID_PEDIDO = ?';
+    db.query(query, [estado, id], (err) => {
+        if (err) {
+            console.error("Error al actualizar el estado del pedido:", err);
+            return res.status(500).json({ error: 'Error al actualizar el estado del pedido' });
+        }
+        res.json({ mensaje: `Pedido ${id} actualizado a estado: ${estado}` });
+    });
+});
+
+// POST FACTURA — el paso final del flujo: el cajero cobra un pedido.
+app.post('/api/facturas', (req, res) => {
+    const { id_pedido, metodo_pago, documento } = req.body;
+
+    if (!id_pedido || !metodo_pago) {
+        return res.status(400).json({ error: 'Falta el pedido o el método de pago' });
+    }
+
+    const queryPedido = 'SELECT TOTAL, ID_MESA, ID_CLIENTE FROM pedido WHERE ID_PEDIDO = ?';
+    db.query(queryPedido, [id_pedido], (errPedido, resPedido) => {
+        if (errPedido) {
+            console.error('Error al buscar el pedido para facturar:', errPedido);
+            return res.status(500).json({ error: 'Error al buscar el pedido' });
+        }
+        if (resPedido.length === 0) {
+            return res.status(404).json({ error: 'Ese pedido no existe' });
+        }
+
+        const { TOTAL, ID_MESA, ID_CLIENTE } = resPedido[0];
+
+        const queryFactura = `
+            INSERT INTO factura (ID_PEDIDO, FECHA, METODO_PAGO, TOTAL)
+            VALUES (?, CURDATE(), ?, ?)
+        `;
+        db.query(queryFactura, [id_pedido, metodo_pago, TOTAL], (errFactura, resultadoFactura) => {
+            if (errFactura) {
+                console.error('Error al crear la factura:', errFactura);
+                return res.status(500).json({ error: 'Error al crear la factura' });
+            }
+
+            // Cerramos el pedido
+            db.query('UPDATE pedido SET ESTADO = ? WHERE ID_PEDIDO = ?', ['facturado', id_pedido], (errUpd) => {
+                if (errUpd) console.error('No se pudo marcar el pedido como facturado:', errUpd);
+            });
+
+            // Liberamos la mesa
+            db.query('UPDATE mesa SET ESTADO = ? WHERE ID_MESA = ?', ['libre', ID_MESA], (errMesa) => {
+                if (errMesa) console.error('No se pudo liberar la mesa:', errMesa);
+            });
+
+            // Guardamos documento del cliente si aplica
+            if (documento && ID_CLIENTE) {
+                db.query(
+                    "UPDATE cliente SET DOCUMENTO = ? WHERE ID_CLIENTE = ? AND (DOCUMENTO IS NULL OR DOCUMENTO = '')",
+                    [documento, ID_CLIENTE],
+                    (errDoc) => { if (errDoc) console.error('No se pudo guardar el documento del cliente:', errDoc); }
+                );
+            }
+
+            res.status(201).json({
+                id_factura: resultadoFactura.insertId,
+                total: TOTAL,
+                mensaje: `Factura #${resultadoFactura.insertId} generada con éxito`
+            });
+        });
+    });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Servidor corriendo exitosamente en el puerto ${PORT}`);
+    console.log(`Servidor en http://localhost:${PORT}`);
 });

@@ -455,3 +455,19 @@
     color: #22c55e;
 }
 .btn-nueva:hover { background: #22c55e; color: #fff; }
+
+/* ===== MODO CELULAR ===== */
+@media screen and (max-width: 700px) {
+    .clientes-layout {
+        grid-template-columns: 1fr;
+    }
+    .form-grupo-doble {
+        grid-template-columns: 1fr;
+    }
+    .metodos-pago {
+        flex-wrap: wrap;
+    }
+    .factura-cliente-info {
+        grid-template-columns: 1fr;
+    }
+}

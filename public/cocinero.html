@@ -13,6 +13,12 @@
 </head>
 <body>
     <div class="wrapper">
+        <header class="header-mobile">
+            <h1 class="logo">Nexosync</h1>
+            <button class="open-menu" id="open-menu">
+                <i class="bi bi-list"></i>
+            </button>
+        </header>
         <!-- ===== SIDEBAR (MENÚ LATERAL) ===== -->
         <aside>
             <header>
@@ -49,26 +55,10 @@
             </div>
 
             <!-- Grid de Pedidos/Comandas -->
+            <!-- Las tarjetas ya NO están escritas a mano aquí. -->
+            <!-- cocinero.js las llena automáticamente pidiéndolas a /api/pedidos -->
             <div class="mesas-grid" id="pedidos-grid">
-                <!-- Tarjeta de Pedido #1 -->
-                <div class="mesa-card mantenimiento" onclick="abrirPedido(1, 'Mesa 3')">
-                    <div class="mesa-numero">Pedido #1</div>
-                    <div class="mesa-capacidad"><i class="bi bi-clock"></i> Hace 10 min</div>
-                    <div class="mesa-icono"><i class="bi bi-receipt"></i></div>
-                    <span class="mesa-estado-badge">En Preparación</span>
-                    <div class="mesa-capacidad">6 productos distintos</div>
-                    <div class="mesa-glow"></div>
-                </div>
-
-                <!-- Tarjeta de Pedido #2 -->
-                <div class="mesa-card libre" onclick="abrirPedido(2, 'Mesa 1')">
-                    <div class="mesa-numero">Pedido #2</div>
-                    <div class="mesa-capacidad"><i class="bi bi-clock"></i> Hace 2 min</div>
-                    <div class="mesa-icono"><i class="bi bi-receipt"></i></div>
-                    <span class="mesa-estado-badge">Pendiente</span>
-                    <div class="mesa-capacidad">3 productos totales</div>
-                    <div class="mesa-glow"></div>
-                </div>
+                <p style="color:#999; text-align:center; padding:1rem;">Cargando pedidos...</p>
             </div>
         </main>
     </div>
@@ -104,6 +94,7 @@
     </div>
 
     <!-- ===== CONTROL LÓGICO EXTERNO ===== -->
+    <script src="./js/responsive-menu.js"></script>
     <script src="./js/cocinero.js"></script>
 </body>
 </html>

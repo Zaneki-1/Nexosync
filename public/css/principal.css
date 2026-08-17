@@ -201,3 +201,76 @@ main {
 }
 
 .texto-footer { color: #6117CE; font-weight: bold; opacity: 0.7; }
+.header-mobile{
+    display: none;
+}
+
+/* ===== MODO CELULAR ===== */
+@media screen and (max-width: 700px) {
+    .wrapper {
+        grid-template-columns: 1fr;
+    }
+    aside {
+        position: fixed;
+        z-index: 999;
+        background-color: #1A1A1A;
+        background-image: 
+                radial-gradient(at 0% 0%, rgba(97, 23, 206, 0.15) 0px, transparent 50%), 
+                radial-gradient(at 100% 100%, rgba(97, 23, 206, 0.1) 0px, transparent 50%);
+        left: 0;
+        top: 0;
+        width: 80%;
+        max-width: 20rem;
+        box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.75);
+        transform: translateX(-100%);
+        opacity: 0;
+        visibility: hidden;
+        transition: transform .3s ease, opacity .3s ease, visibility .3s;
+        padding: 1.5rem;
+    }
+    .aside-visible {
+        transform: translateX(0);
+        opacity: 1;
+        visibility: visible;
+    }
+    .boton-menu.active::after,.boton-menu.active::before{
+        display: none;
+    }
+    main {
+        margin: .75rem;
+        margin-top: 0;
+        padding: 1.5rem;
+        border-radius: 1.25rem;
+    }
+    .header-mobile{
+        display: flex;
+        padding: 1rem;
+        justify-content: space-between;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 998;
+        background-color: #1A1A1A;
+    }
+    .logo{
+        font-size: 15px;
+        position: static;
+        padding: 8px 16px;
+    }
+    .open-menu{
+        background-color: #6117CE;
+        color: #E0E0E0;
+        border: 0;
+        font-size: 1.5rem;
+        width: 2.75rem;
+        height: 2.75rem;
+        cursor: pointer;
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .login-card {
+        padding: 2rem 1.5rem;
+    }
+}

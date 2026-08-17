@@ -18,7 +18,7 @@
                 <i class="bi bi-list"></i>
             </button>
         </header>
-        <aside class="aside-visible">
+        <aside>
             <header>
                 <h1 class="logo">Nexosync</h1>
             </header>
@@ -56,12 +56,14 @@
         </aside>
         <main>
             <h2 id="titulo-principal" class="titulo-principal">Todos Los Productos</h2>
+            <p id="mesa-actual-badge" style="color:#6117CE; font-weight:700; margin-top:-0.5rem;"></p>
             <div id="contenedor-productos" class="contenedor-producto">
 
             </div>
         </main>
     </div>
 
+    <script src="./js/responsive-menu.js"></script>
     <script src="./js/home.js"></script>
     <script>
         const rol = localStorage.getItem("nexo-rol");
@@ -69,6 +71,12 @@
         if (btnVolver && rol === "mesero") {
         btnVolver.href = "mesero.html";
 }
+        // Si el mesero llegó aquí desde "Tomar Pedido" en una mesa, se lo recordamos
+        const mesaActual = localStorage.getItem("nexo-mesa-actual");
+        const badge = document.getElementById("mesa-actual-badge");
+        if (mesaActual && badge) {
+            badge.innerText = `Pedido para: Mesa ${mesaActual}`;
+        }
     </script>
 
 </body>

@@ -1,5 +1,12 @@
 const productosEncarrito = JSON.parse(localStorage.getItem("productos-en-carrito"));
 
+// Si el mesero venía de "Tomar Pedido" en una mesa, se lo mostramos aquí también
+const mesaActualFactura = localStorage.getItem("nexo-mesa-actual");
+const badgeFactura = document.getElementById("mesa-actual-badge");
+if (mesaActualFactura && badgeFactura) {
+    badgeFactura.innerText = `Pedido para: Mesa ${mesaActualFactura}`;
+}
+
 const contenedorCarritoVacio = document.querySelector("#carrito-vacio");
 const contenedorCarritoProductos = document.querySelector("#carrito-producto");
 const contenedorCarritoAcciones = document.querySelector("#carrito-acciones");
@@ -108,9 +115,19 @@ function comprarCarrito() {
     // Calculamos el total acumulado de la orden
     const totalCompra = productosEncarrito.reduce((acc, p) => acc + (p.PRECIO * p.cantidad), 0);
 
+    // Leemos quién es el empleado, para qué mesa es y quién es el cliente
+    // (guardados al iniciar sesión y al llenar el formulario de "Tomar Pedido").
+    // Si por alguna razón no existen, el servidor usa valores por defecto.
+    const idEmpleado = localStorage.getItem("nexo-id-empleado");
+    const idMesa = localStorage.getItem("nexo-mesa-actual");
+    const idCliente = localStorage.getItem("nexo-id-cliente");
+
     // Estructuramos el objeto oficial para el backend
     const datosOrden = {
         total: totalCompra,
+        id_empleado: idEmpleado,
+        id_mesa: idMesa,
+        id_cliente: idCliente,
         productos: productosEncarrito.map(producto => ({
             id_producto: producto.ID_PRODUCTO,
             cantidad: producto.cantidad,
@@ -133,9 +150,21 @@ function comprarCarrito() {
     .then(data => {
         console.log("¡Éxito!", data.mensaje, "ID Generado:", data.id_pedido);
 
+        // Si el pedido era para una mesa concreta, la marcamos como "ocupado"
+        // automáticamente en la base de datos, para que el resto del equipo la vea así.
+        if (idMesa) {
+            fetch(`/api/mesas/${idMesa}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ estado: 'ocupado' })
+            }).catch(err => console.error('No se pudo marcar la mesa como ocupada:', err));
+        }
+
         // Limpieza de la interfaz
         productosEncarrito.length = 0;
         localStorage.setItem("productos-en-carrito", JSON.stringify(productosEncarrito));
+        localStorage.removeItem("nexo-mesa-actual");
+        localStorage.removeItem("nexo-id-cliente");
         
         contenedorCarritoVacio.classList.add("disabled");
         contenedorCarritoProductos.classList.add("disabled");
