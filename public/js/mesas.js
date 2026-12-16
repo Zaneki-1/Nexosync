@@ -185,3 +185,17 @@ if (btnTomarPedido) {
 // ===== INIT =====
 // En vez de renderizar mesas vacías inmediatamente, iniciamos la petición al backend
 cargarMesasDesdeBD();
+const btnCancelar = document.createElement('button');
+btnCancelar.textContent = 'Cancelar pedidos pendientes';
+btnCancelar.style.cssText = 'width:100%;margin-top:.8rem;padding:.8rem;border:0;border-radius:.8rem;background:#b91c1c;color:#fff;font-weight:700;cursor:pointer';
+document.querySelector('#modal-overlay .modal-mesa').append(btnCancelar);
+btnCancelar.addEventListener('click', async () => {
+    const motivo = prompt('Motivo de la cancelación:');
+    if (!motivo) return;
+    const res = await fetch(`${API_URL}/api/mesas/${mesaSeleccionada.id}/cancelar`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ motivo }) });
+    const datos = await res.json();
+    alert(res.ok ? `Pedidos cancelados: ${datos.cancelados}` : datos.error);
+    cerrarModal();
+    cargarMesasDesdeBD();
+});

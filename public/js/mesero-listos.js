@@ -42,6 +42,12 @@ async function cargarPedidosListos() {
                 <div class="mesa-glow"></div>
             `;
             // A propósito NO tiene onclick: esta pantalla es solo informativa.
+            card.title = 'Toca para marcar como entregado';
+            card.onclick = async () => {
+                if (!confirm(`¿Entregaste el pedido #${pedido.ID_PEDIDO}?`)) return;
+                await fetch(`${API_URL}/api/pedidos/${pedido.ID_PEDIDO}/entregado`, { method: 'PUT' });
+                cargarPedidosListos();
+            };
             listosGrid.appendChild(card);
         });
 

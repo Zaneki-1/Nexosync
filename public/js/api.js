@@ -9,7 +9,7 @@ var API_URL = ['localhost', '127.0.0.1'].includes(location.hostname) ? '' : 'htt
     const cargo = localStorage.getItem('nexo-cargo');
     const PERMISOS = { principal: ['mesero', 'cajero', 'cocinero'], clientes: ['cajero'], cajero: ['cajero'],
         mesero: ['mesero'], pedido: ['mesero'], factura: ['mesero'], cocinero: ['cocinero'],
-        home: [], mesas: [], registrarse: [] };
+        home: [], mesas: [], registrarse: [], admin: [], gestion: [] };
 
     if (PERMISOS[pagina]) {
         if (!token) location.replace('inicio.html');

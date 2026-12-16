@@ -44,6 +44,7 @@ function cargarProductosCarrito() {
                 <div class="carrito-producto-titulo">
                     <small>Titulo</small>
                     <h3>${producto.NOMBRE}</h3>
+                    <input class="nota" data-id="${producto.ID_PRODUCTO}" maxlength="255" placeholder="Nota: sin cebolla..." value="${(producto.nota || '').replace(/"/g, '&quot;')}">
                 </div>
                 <div class="carrito-producto-cantidad">
                     <small>Cantidad</small>
@@ -139,7 +140,8 @@ function comprarCarrito() {
         productos: productosEncarrito.map(producto => ({
             id_producto: producto.ID_PRODUCTO,
             cantidad: producto.cantidad,
-            subtotal: producto.PRECIO * producto.cantidad
+            subtotal: producto.PRECIO * producto.cantidad,
+            nota: producto.nota
         }))
     };
 
@@ -152,7 +154,7 @@ function comprarCarrito() {
         body: JSON.stringify(datosOrden)
     })
     .then(res => {
-        if (!res.ok) throw new Error('Error al procesar la orden completa');
+        if (!res.ok) return res.json().then(d => { throw new Error(d.error); });
         return res.json();
     })
     .then(data => {
@@ -181,6 +183,11 @@ function comprarCarrito() {
     })
     .catch(error => {
         console.error("❌ Error en el flujo oficial:", error);
-        alert("Hubo un problema al procesar tu pedido en la base de datos. Inténtalo de nuevo.");
+        alert(error.message);
     });
 }
+contenedorCarritoProductos.addEventListener('input', e => {
+    if (!e.target.classList.contains('nota')) return;
+    productosEncarrito.find(p => p.ID_PRODUCTO === Number(e.target.dataset.id)).nota = e.target.value;
+    localStorage.setItem('productos-en-carrito', JSON.stringify(productosEncarrito));
+});

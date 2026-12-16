@@ -89,7 +89,7 @@ async function abrirPedido(idPedido, origen) {
         productosDelPedido.forEach(item => {
             const itemHTML = `
                 <div class="resumen-item" style="margin-bottom: 0.5rem; display: flex; justify-content: space-between; background: rgba(255,255,255,.04); padding: 0.8rem; border-radius: 0.7rem;">
-                    <span class="resumen-item-nombre" style="color: #E0E0E0; font-weight: 600;">${item.nombre_producto}</span>
+                    <span class="resumen-item-nombre" style="color: #E0E0E0; font-weight: 600;">${item.nombre_producto}<br><small style="color:#f59e0b">${String(item.nota || '').replace(/</g, '&lt;')}</small></span>
                     <span class="resumen-item-cant" style="color: #6117CE; font-weight: 700; margin: 0 1rem;">X${item.cantidad}</span>
                 </div>
             `;
@@ -138,3 +138,23 @@ cargarPedidos();
 // Refrescamos automáticamente cada 10 segundos, así el cocinero
 // ve pedidos nuevos sin tener que recargar la página a mano.
 setInterval(cargarPedidos, 10000);
+// Marcar platos como disponibles o agotados
+const zona = document.createElement('details');
+zona.style.marginTop = '2rem';
+zona.innerHTML = '<summary style="cursor:pointer;font-weight:700;color:#6117ce">Disponibilidad de platos</summary>';
+gridPedidos.after(zona);
+fetch(`${API_URL}/api/productos`).then(r => r.json()).then(lista => lista.forEach(p => {
+    const boton = document.createElement('button');
+    let disponible = !!p.DISPONIBLE;
+    const pintar = () => {
+        boton.textContent = `${p.NOMBRE}: ${disponible ? 'Disponible' : 'Agotado'}`;
+        boton.style.cssText = `margin:.3rem;padding:.6rem 1rem;border:0;border-radius:.7rem;color:#fff;background:${disponible ? '#15803d' : '#b91c1c'}`;
+    };
+    boton.onclick = async () => {
+        const res = await fetch(`${API_URL}/api/productos/${p.ID_PRODUCTO}/disponible`, { method: 'PUT',
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disponible: !disponible }) });
+        if (res.ok) { disponible = !disponible; pintar(); }
+    };
+    pintar();
+    zona.append(boton);
+}));

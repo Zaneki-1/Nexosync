@@ -39,7 +39,7 @@ const permitir = (...cargos) => (req, res, next) => {
 // LOGIN — recibe usuario y contraseña, busca en empleado
 app.post('/login', (req, res) => {
     const { usuario, contraseña } = req.body;
-    db.query('SELECT * FROM empleado WHERE USUARIO = ?', [usuario], (err, filas) => {
+    db.query('SELECT * FROM empleado WHERE USUARIO = ? AND ACTIVO = 1', [usuario], (err, filas) => {
         if (err) return res.status(500).json({ error: 'Error del servidor' });
         const emp = filas[0];
         const guardada = emp ? String(emp['CONTRASEÑA']) : '';
@@ -195,17 +195,17 @@ app.post('/api/pedidos', permitir('mesero'), async (req, res) => {
     if (!id_mesa) return res.status(400).json({ error: 'Selecciona una mesa antes de ordenar' });
     try {
         const id = await transaccion(async con => {
-            const [filas] = await con.query('SELECT ID_PRODUCTO, PRECIO FROM producto WHERE ID_PRODUCTO IN (?)',
+            const [filas] = await con.query('SELECT ID_PRODUCTO, PRECIO FROM producto WHERE ID_PRODUCTO IN (?) AND DISPONIBLE = 1',
                 [productos.map(p => p.id_producto)]);
             const precios = new Map(filas.map(f => [f.ID_PRODUCTO, Number(f.PRECIO)]));
-            if (!productos.every(p => precios.has(p.id_producto))) throw fallo(400, 'Hay un producto que no existe');
+            if (!productos.every(p => precios.has(p.id_producto))) throw fallo(400, 'Hay un producto agotado o que no existe');
             const subtotal = p => precios.get(p.id_producto) * p.cantidad;
             const total = productos.reduce((suma, p) => suma + subtotal(p), 0);
             const [pedido] = await con.query(
                 "INSERT INTO pedido (FECHA, HORA, TOTAL, ID_MESA, ID_EMPLEADO, ID_CLIENTE, ESTADO) VALUES (CURDATE(), CURTIME(), ?, ?, ?, ?, 'pendiente')",
                 [total, id_mesa, req.usuario.id, id_cliente || null]);
-            await con.query('INSERT INTO detalle (ID_PEDIDO, ID_PRODUCTO, CANTIDAD, SUBTOTAL) VALUES ?',
-                [productos.map(p => [pedido.insertId, p.id_producto, p.cantidad, subtotal(p)])]);
+            await con.query('INSERT INTO detalle (ID_PEDIDO, ID_PRODUCTO, CANTIDAD, SUBTOTAL, NOTA) VALUES ?',
+                [productos.map(p => [pedido.insertId, p.id_producto, p.cantidad, subtotal(p), String(p.nota || '').slice(0, 255)])]);
             await con.query("UPDATE mesa SET ESTADO = 'ocupado' WHERE ID_MESA = ?", [id_mesa]);
             return pedido.insertId;
         });
@@ -267,7 +267,7 @@ app.get('/api/pedidos', permitir('cocinero'), (req, res) => {
             COUNT(d.ID_DETALLE) AS total_productos
         FROM pedido p
         LEFT JOIN detalle d ON d.ID_PEDIDO = p.ID_PEDIDO
-        WHERE p.ESTADO NOT IN ('listo', 'facturado', 'cancelado')
+        WHERE p.ESTADO NOT IN ('listo', 'entregado', 'facturado', 'cancelado')
         GROUP BY p.ID_PEDIDO, p.ESTADO, p.HORA, p.ID_MESA
         ORDER BY p.ID_PEDIDO DESC
     `;
@@ -287,7 +287,7 @@ app.get('/api/pedidos/:id/detalle', permitir(), (req, res) => {
         SELECT 
             pr.NOMBRE AS nombre_producto,
             d.CANTIDAD AS cantidad,
-            d.SUBTOTAL AS subtotal
+            d.SUBTOTAL AS subtotal, d.NOTA AS nota
         FROM detalle d
         INNER JOIN producto pr ON pr.ID_PRODUCTO = d.ID_PRODUCTO
         WHERE d.ID_PEDIDO = ?
@@ -321,7 +321,7 @@ app.put('/api/pedidos/:id/estado', permitir('cocinero'), (req, res) => {
 
 // POST FACTURA: cobra de una vez todos los pedidos pendientes de la mesa
 app.post('/api/facturas', permitir('cajero'), async (req, res) => {
-    const { id_pedido, metodo_pago, documento } = req.body;
+    const { id_pedido, metodo_pago, documento, recibido, calificacion, comentario, personas } = req.body;
     if (!id_pedido || !metodo_pago) return res.status(400).json({ error: 'Falta el pedido o el método de pago' });
     try {
         const factura = await transaccion(async con => {
@@ -332,6 +332,10 @@ app.post('/api/facturas', permitir('cajero'), async (req, res) => {
                 "SELECT ID_PEDIDO, TOTAL FROM pedido WHERE ID_MESA = ? AND ESTADO NOT IN ('facturado', 'cancelado') FOR UPDATE",
                 [base.ID_MESA]);
             let numero, total = 0;
+            const aPagar = pedidos.reduce((suma, p) => suma + Number(p.TOTAL), 0);
+            const monto = metodo_pago === 'efectivo' ? Number(recibido || aPagar) : null;
+            if (monto !== null && !(monto >= aPagar)) throw fallo(400, 'El monto recibido no alcanza');
+            const cambio = monto === null ? null : monto - aPagar;
             for (const p of pedidos) {
                 const [f] = await con.query('INSERT INTO factura (ID_PEDIDO, FECHA, METODO_PAGO, TOTAL) VALUES (?, CURDATE(), ?, ?)',
                     [p.ID_PEDIDO, metodo_pago, p.TOTAL]);
@@ -344,11 +348,39 @@ app.post('/api/facturas', permitir('cajero'), async (req, res) => {
                 await con.query("UPDATE cliente SET DOCUMENTO = ? WHERE ID_CLIENTE = ? AND (DOCUMENTO IS NULL OR DOCUMENTO = '')",
                     [documento, base.ID_CLIENTE]);
             }
-            return { id_factura: numero, total };
+            await con.query('UPDATE factura SET CALIFICACION = ?, COMENTARIO = ?, PERSONAS = ?, MONTO_RECIBIDO = ?, CAMBIO = ? WHERE ID_FACTURA = ?',
+                [calificacion || null, String(comentario || '').slice(0, 255), personas || null, monto, cambio, numero]);
+            return { id_factura: numero, total, cambio };
         });
         res.status(201).json(factura);
     } catch (e) { responderError(res, e); }
 });
+
+app.put('/api/pedidos/:id/entregado', permitir('mesero'), (req, res) => {
+    db.query("UPDATE pedido SET ESTADO = 'entregado' WHERE ID_PEDIDO = ? AND ESTADO = 'listo'", [req.params.id],
+        err => err ? res.status(500).json({ error: 'No se pudo entregar' }) : res.json({ ok: true }));
+});
+
+app.put('/api/productos/:id/disponible', permitir('cocinero'), (req, res) => {
+    db.query('UPDATE producto SET DISPONIBLE = ? WHERE ID_PRODUCTO = ?', [req.body.disponible ? 1 : 0, req.params.id],
+        err => err ? res.status(500).json({ error: 'No se pudo cambiar' }) : res.json({ ok: true }));
+});
+
+app.post('/api/mesas/:id/cancelar', permitir('mesero', 'cajero'), async (req, res) => {
+    const motivo = String(req.body.motivo || '').trim().slice(0, 255);
+    if (!motivo) return res.status(400).json({ error: 'Escribe el motivo' });
+    try {
+        const cancelados = await transaccion(async con => {
+            const [r] = await con.query("UPDATE pedido SET ESTADO = 'cancelado', MOTIVO_CANCELACION = ? WHERE ID_MESA = ? AND ESTADO = 'pendiente'", [motivo, req.params.id]);
+            if (!r.affectedRows) throw fallo(409, 'No hay pedidos pendientes para cancelar');
+            await con.query("UPDATE mesa SET ESTADO = 'libre' WHERE ID_MESA = ? AND NOT EXISTS (SELECT 1 FROM pedido WHERE ID_MESA = ? AND ESTADO NOT IN ('facturado', 'cancelado'))", [req.params.id, req.params.id]);
+            return r.affectedRows;
+        });
+        res.json({ cancelados });
+    } catch (e) { responderError(res, e); }
+});
+
+app.use('/api/admin', permitir('administrador'), require('./rutas-admin')(db, cifrar));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

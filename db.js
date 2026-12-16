@@ -16,6 +16,9 @@ const conexion = mysql.createPool({
     queueLimit: 0
 });
 
+// Hora de Colombia para las fechas de pedidos, facturas y ventas
+conexion.on('connection', c => c.query("SET time_zone = '-05:00'"));
+
 // Prueba rápida de conexión al iniciar el servidor
 conexion.getConnection((err, conn) => {
     if (err) {

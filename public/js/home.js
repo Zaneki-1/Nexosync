@@ -42,7 +42,7 @@ function cargarProductos(productosElegidos) {
             <div class="producto-detalle">
                 <h3 class="producto-titulo">${producto.NOMBRE}</h3>
                 <p class="producto-precio">$${producto.PRECIO}</p>
-                <button class="producto-agregar" id="${producto.ID_PRODUCTO}">Agregar</button>
+                <button class="producto-agregar" id="${producto.ID_PRODUCTO}" ${producto.DISPONIBLE === 0 ? 'disabled style="opacity:.4"' : ''}>${producto.DISPONIBLE === 0 ? 'Agotado' : 'Agregar'}</button>
             </div>
         `;
         contenedorproductos.append(div);
@@ -113,3 +113,12 @@ function actualizarNumerito () {
     let nuevoNumerito = productosEncarrito.reduce((acc, producto) => acc + producto.cantidad, 0);
     if (numerito) numerito.innerText = nuevoNumerito;
 }
+
+// Buscador de productos
+const buscador = document.createElement('input');
+buscador.type = 'search';
+buscador.placeholder = 'Buscar producto...';
+buscador.style.cssText = 'padding:.7rem 1rem;border-radius:.8rem;border:2px solid #6117ce;margin-bottom:1rem;width:100%;max-width:360px';
+contenedorproductos.before(buscador);
+buscador.addEventListener('input', () => contenedorproductos.querySelectorAll('.producto').forEach(p =>
+    p.style.display = p.querySelector('.producto-titulo').textContent.toLowerCase().includes(buscador.value.toLowerCase()) ? '' : 'none'));

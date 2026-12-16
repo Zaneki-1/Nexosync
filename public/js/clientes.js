@@ -193,14 +193,20 @@ btnGenerar.addEventListener("click", async () => {
             body: JSON.stringify({
                 id_pedido: pedidoActivo.ID_PEDIDO,
                 metodo_pago: metodo,
-                documento: doc
+                documento: doc,
+                recibido: inputRecibido.value,
+                calificacion,
+                comentario: inputComentario.value,
+                personas: inputPersonas.value
             })
         });
 
         const datos = await respuesta.json();
-        if (!respuesta.ok) throw new Error(datos.error || 'No se pudo generar la factura');
+        if (!respuesta.ok) { alert(datos.error); return; }
 
         mostrarFacturaGenerada(datos);
+        if (datos.cambio !== null) alert(`Cambio a entregar: ${formatCOP(datos.cambio)}`);
+        inputRecibido.value = "";
 
         // La mesa ya quedó libre en la BD: refrescamos el select y el panel de mesas
         poblarSelectMesas();
@@ -283,3 +289,18 @@ document.getElementById("btn-nueva-factura").addEventListener("click", () => {
 // ===== INICIO =====
 poblarSelectMesas();
 limpiarResumen();
+const inputRecibido = document.createElement('input');
+inputRecibido.type = 'number';
+inputRecibido.min = 0;
+inputRecibido.placeholder = 'Monto recibido en efectivo';
+inputRecibido.style.cssText = 'width:100%;box-sizing:border-box;margin-top:.8rem;padding:.8rem;border-radius:.8rem;border:1px solid #6117ce;background:#2a2a2a;color:#e0e0e0';
+const textoCambio = document.createElement('p');
+textoCambio.style.color = '#e0e0e0';
+document.querySelector('.metodos-pago').after(inputRecibido, textoCambio);
+inputRecibido.addEventListener('input', () => {
+    const cambio = Number(inputRecibido.value) - Number(pedidoActivo?.TOTAL || 0);
+    textoCambio.textContent = pedidoActivo && inputRecibido.value ? (cambio >= 0 ? `Cambio: ${formatCOP(cambio)}` : `Faltan ${formatCOP(-cambio)}`) : '';
+});
+document.querySelectorAll("input[name='pago']").forEach(r => r.addEventListener('change', () => {
+    inputRecibido.hidden = textoCambio.hidden = r.value !== 'efectivo';
+}));

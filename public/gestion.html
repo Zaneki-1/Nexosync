@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="./js/api.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexoSync - Empleados y menú</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 1.5rem; background: #141218; color: #e8e6ee; font-family: Montserrat, sans-serif; }
+main { max-width: 1100px; margin: auto; }
+header, .fila { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+header { justify-content: space-between; }
+h1 { font-family: Cookie, cursive; font-size: 2.6rem; margin: 0; color: #a77bff; }
+h2 { font-size: 1rem; color: #a77bff; margin-top: 0; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.tarjeta { background: #1f1b26; border-radius: 1rem; padding: 1.2rem; overflow-x: auto; }
+.cifra { font-size: 1.7rem; font-weight: 800; }
+button, a.boton, input { font: inherit; border-radius: .7rem; padding: .6rem 1rem; border: 1px solid #443a58; }
+button, a.boton { background: #6117ce; color: #fff; cursor: pointer; text-decoration: none; font-weight: 600; }
+input { background: #141218; color: #e8e6ee; width: 100%; }
+.fila input { width: auto; flex: 1; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+td { padding: .4rem 0; border-bottom: 1px solid #332d40; }
+td + td { text-align: right; padding-left: .6rem; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Empleados y menú</h1><a class="boton" href="admin.html">Volver</a></header>
+<div class="fila"><button data-t="empleados">Empleados</button><button data-t="productos">Menú</button></div>
+<div class="rejilla"><form class="tarjeta" id="formulario"></form><section class="tarjeta"><table id="lista"></table></section></div>
+</main>
+<script src="./js/gestion.js"></script>
+</body>
+</html>
