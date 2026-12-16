@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script src="./js/api.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nexosync</title>
@@ -42,6 +43,7 @@
                 <select id="cargo" name="cargo" class="cuadro-select" required>
                     <option value="" disabled selected>Seleccione su Cargo</option>
                     <option value="Administrador">Administrador</option>
+                    <option value="Cajero">Cajero</option>
                     <option value="Mesero">Mesero</option>
                     <option value="Cocinero">Cocinero</option>
                 </select>
@@ -93,8 +95,8 @@
             const datos = await res.json();
 
             if (res.ok) {
-                alert('¡Registro exitoso! Ya puedes iniciar sesión.');
-                window.location.href = 'inicio.html';
+                alert('Empleado registrado con éxito');
+                window.location.href = 'home.html';
             } else {
                 alert(datos.error || 'Hubo un error en el registro');
             }

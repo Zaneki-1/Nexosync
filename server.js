@@ -1,5 +1,5 @@
 const express = require('express');
-const session = require('express-session');
+const crypto = require('crypto');
 const cors = require('cors');
 const db = require('./db');
 const app = express();
@@ -11,46 +11,65 @@ app.use(cors());
 
 app.use(express.json());
 app.use(express.static('public')); 
-app.use(session({
-    secret: 'nexosync_secret',
-    resave: false,
-    saveUninitialized: false
-}));
+
+const SECRETO = process.env.TOKEN_SECRET;
+if (!SECRETO) throw new Error('Falta TOKEN_SECRET en las variables de entorno');
+
+const firmar = d => crypto.createHmac('sha256', SECRETO).update(d).digest('base64url');
+const cifrar = (clave, sal = crypto.randomBytes(16).toString('hex')) =>
+    `${sal}:${crypto.scryptSync(String(clave), sal, 64).toString('hex')}`;
+const esCifrada = v => /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(v);
+
+// Exige sesión válida; el administrador puede entrar a todo
+const permitir = (...cargos) => (req, res, next) => {
+    const [datos, firma] = (req.headers.authorization || '').replace('Bearer ', '').split('.');
+    if (!datos || !firma || firma.length !== firmar(datos).length ||
+        !crypto.timingSafeEqual(Buffer.from(firma), Buffer.from(firmar(datos)))) {
+        return res.status(401).json({ error: 'Debes iniciar sesión' });
+    }
+    const usuario = JSON.parse(Buffer.from(datos, 'base64url'));
+    if (usuario.exp < Date.now()) return res.status(401).json({ error: 'La sesión expiró' });
+    if (cargos.length && usuario.cargo !== 'administrador' && !cargos.includes(usuario.cargo)) {
+        return res.status(403).json({ error: 'No tienes permiso para esta acción' });
+    }
+    req.usuario = usuario;
+    next();
+};
 
 // LOGIN — recibe usuario y contraseña, busca en empleado
 app.post('/login', (req, res) => {
     const { usuario, contraseña } = req.body;
-    db.query(
-        'SELECT * FROM empleado WHERE USUARIO = ? AND CONTRASEÑA = ?',
-        [usuario, contraseña],
-        (err, resultados) => {
-            if (err) {
-                console.error("Error en la consulta:", err);
-                return res.status(500).json({ error: 'Error del servidor' });
-            }
-            if (resultados.length === 0) {
-                return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
-            }
-            const empleado = resultados[0];
-            req.session.empleado = empleado; // guarda la sesión
-            res.json({
-                id_empleado: empleado.ID_EMPLEADO,
-                nombre: empleado.NOMBRE_EMPLEADO,
-                cargo: empleado.CARGO
-            });
+    db.query('SELECT * FROM empleado WHERE USUARIO = ?', [usuario], (err, filas) => {
+        if (err) return res.status(500).json({ error: 'Error del servidor' });
+        const emp = filas[0];
+        const guardada = emp ? String(emp['CONTRASEÑA']) : '';
+        const correcta = emp && contraseña && (esCifrada(guardada)
+            ? cifrar(contraseña, guardada.split(':')[0]) === guardada
+            : contraseña === guardada);
+        if (!correcta) return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+
+        // Las claves antiguas en texto plano se cifran en el primer ingreso
+        if (!esCifrada(guardada)) {
+            db.query('UPDATE empleado SET CONTRASEÑA = ? WHERE ID_EMPLEADO = ?',
+                [cifrar(contraseña), emp.ID_EMPLEADO], e => e && console.error(e));
         }
-    );
+        const datos = Buffer.from(JSON.stringify({
+            id: emp.ID_EMPLEADO, cargo: emp.CARGO.toLowerCase(), exp: Date.now() + 8 * 3600 * 1000
+        })).toString('base64url');
+        res.json({ id_empleado: emp.ID_EMPLEADO, nombre: emp.NOMBRE_EMPLEADO, cargo: emp.CARGO,
+            token: `${datos}.${firmar(datos)}` });
+    });
 });
 
 // GET EMPLEADOS — para mostrar en home.html (admin)
-app.get('/empleados', (req, res) => {
-    db.query('SELECT * FROM empleado', (err, resultados) => {
+app.get('/empleados', permitir('administrador'), (req, res) => {
+    db.query('SELECT ID_EMPLEADO, NOMBRE_EMPLEADO, APELLIDO_EMPLEADO, CARGO, USUARIO FROM empleado', (err, resultados) => {
         if (err) return res.status(500).json({ error: err });
         res.json(resultados);
     });
 });
 
-app.get('/api/productos', (req, res) => {
+app.get('/api/productos', permitir(), (req, res) => {
     db.query('SELECT * FROM producto', (err, resultados) => {
         if (err) {
             console.error("Error al consultar los productos:", err);
@@ -60,7 +79,7 @@ app.get('/api/productos', (req, res) => {
     });
 });
 
-app.post('/registrarse', (req, res) => {
+app.post('/registrarse', permitir('administrador'), (req, res) => {
     const { nombre, apellido, cargo, usuario, contraseña } = req.body;
     // Validación simple en backend por si acaso
     if (!nombre || !apellido || !cargo || !usuario || !contraseña) {
@@ -73,7 +92,7 @@ app.post('/registrarse', (req, res) => {
     `;
     db.query(
         querySQL,
-        [nombre, apellido, cargo, usuario, contraseña],
+        [nombre, apellido, cargo, usuario, cifrar(contraseña)],
         (err, resultado) => {
             if (err) {
                 console.error("Error al insertar empleado:", err);
@@ -88,7 +107,7 @@ app.post('/registrarse', (req, res) => {
     );
 });
 
-app.get('/api/mesas', (req, res) => {
+app.get('/api/mesas', permitir(), (req, res) => {
     db.query('SELECT * FROM mesa', (err, resultados) => {
         if (err) {
             console.error("Error al consultar las mesas:", err);
@@ -99,7 +118,7 @@ app.get('/api/mesas', (req, res) => {
 });
 
 // Ruta para actualizar el estado de una mesa específica
-app.put('/api/mesas/:id', (req, res) => {
+app.put('/api/mesas/:id', permitir('mesero', 'cajero'), (req, res) => {
     const { id } = req.params;
     const { estado } = req.body; // Recibimos el nuevo estado ('ocupado', 'libre', 'mantenimiento')
 
@@ -115,7 +134,7 @@ app.put('/api/mesas/:id', (req, res) => {
 });
 
 // POST CLIENTE — "buscar o crear" para evitar clientes duplicados.
-app.post('/api/clientes', (req, res) => {
+app.post('/api/clientes', permitir('mesero'), (req, res) => {
     const { nombre, telefono, correo } = req.body;
 
     if (!nombre || !telefono) {
@@ -146,14 +165,14 @@ app.post('/api/clientes', (req, res) => {
     });
 });
 
-app.post('/api/pedidos', (req, res) => {
-    const { total, productos, id_empleado, id_mesa, id_cliente } = req.body;
+app.post('/api/pedidos', permitir('mesero'), (req, res) => {
+    const { productos, id_mesa, id_cliente } = req.body;
 
     if (!productos || productos.length === 0) {
         return res.status(400).json({ error: 'El carrito está vacío.' });
     }
 
-    const idEmpleadoFinal = id_empleado || 1;
+    const idEmpleadoFinal = req.usuario.id;
     const idMesaFinal = id_mesa || 1;
     const idClienteFinal = id_cliente || null;
 
@@ -161,6 +180,20 @@ app.post('/api/pedidos', (req, res) => {
         INSERT INTO pedido (FECHA, HORA, TOTAL, ID_MESA, ID_EMPLEADO, ID_CLIENTE, ESTADO) 
         VALUES (CURDATE(), CURTIME(), ?, ?, ?, ?, 'pendiente')
     `;
+
+    if (!productos.every(p => Number.isInteger(p.cantidad) && p.cantidad > 0)) {
+        return res.status(400).json({ error: 'Hay cantidades no válidas' });
+    }
+    // Los precios salen de la base de datos, nunca del navegador
+    db.query('SELECT ID_PRODUCTO, PRECIO FROM producto WHERE ID_PRODUCTO IN (?)',
+        [productos.map(p => p.id_producto)], (errPrecios, filas) => {
+    if (errPrecios) return res.status(500).json({ error: 'Error al consultar los precios' });
+    const precios = new Map(filas.map(f => [f.ID_PRODUCTO, Number(f.PRECIO)]));
+    if (!productos.every(p => precios.has(p.id_producto))) {
+        return res.status(400).json({ error: 'Hay un producto que no existe' });
+    }
+    productos.forEach(p => p.subtotal = precios.get(p.id_producto) * p.cantidad);
+    const total = productos.reduce((suma, p) => suma + p.subtotal, 0);
 
     // PASO 1: Insertar la cabecera en la tabla 'pedido'
     db.query(queryPedido, [total, idMesaFinal, idEmpleadoFinal, idClienteFinal], (errPedido, resultadoPedido) => {
@@ -199,10 +232,11 @@ app.post('/api/pedidos', (req, res) => {
             });
         });
     });
+    });
 });
 
 // GET PEDIDOS LISTOS — para el panel de solo lectura en mesero.html
-app.get('/api/pedidos/listos', (req, res) => {
+app.get('/api/pedidos/listos', permitir('mesero'), (req, res) => {
     const query = `
         SELECT 
             p.ID_PEDIDO,
@@ -226,7 +260,7 @@ app.get('/api/pedidos/listos', (req, res) => {
 });
 
 // GET PEDIDO ACTIVO DE UNA MESA
-app.get('/api/mesas/:id/pedido-activo', (req, res) => {
+app.get('/api/mesas/:id/pedido-activo', permitir('cajero'), (req, res) => {
     const { id } = req.params;
     const query = `
         SELECT 
@@ -251,7 +285,7 @@ app.get('/api/mesas/:id/pedido-activo', (req, res) => {
 });
 
 // GET LISTA DE PEDIDOS ACTIVOS — para dibujar las tarjetas en cocinero.html
-app.get('/api/pedidos', (req, res) => {
+app.get('/api/pedidos', permitir('cocinero'), (req, res) => {
     const query = `
         SELECT 
             p.ID_PEDIDO,
@@ -275,7 +309,7 @@ app.get('/api/pedidos', (req, res) => {
 });
 
 // GET DETALLE DE UN PEDIDO
-app.get('/api/pedidos/:id/detalle', (req, res) => {
+app.get('/api/pedidos/:id/detalle', permitir(), (req, res) => {
     const { id } = req.params;
     const query = `
         SELECT 
@@ -296,7 +330,7 @@ app.get('/api/pedidos/:id/detalle', (req, res) => {
 });
 
 // PUT ACTUALIZAR ESTADO DE UN PEDIDO
-app.put('/api/pedidos/:id/estado', (req, res) => {
+app.put('/api/pedidos/:id/estado', permitir('cocinero'), (req, res) => {
     const { id } = req.params;
     const { estado } = req.body;
 
@@ -311,7 +345,7 @@ app.put('/api/pedidos/:id/estado', (req, res) => {
 });
 
 // POST FACTURA — el paso final del flujo: el cajero cobra un pedido.
-app.post('/api/facturas', (req, res) => {
+app.post('/api/facturas', permitir('cajero'), (req, res) => {
     const { id_pedido, metodo_pago, documento } = req.body;
 
     if (!id_pedido || !metodo_pago) {

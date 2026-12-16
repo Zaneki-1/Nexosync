@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script src="./js/api.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nexosync</title>
@@ -72,6 +73,9 @@
                     localStorage.setItem('nexo-nombre', datos.nombre);
                     localStorage.setItem('nexo-cargo', datos.cargo.toLowerCase());
                     localStorage.setItem('nexo-id-empleado', datos.id_empleado);
+                    localStorage.setItem('nexo-token', datos.token);
+                    const cargo = datos.cargo.toLowerCase();
+                    localStorage.setItem('nexo-rol', cargo === 'administrador' ? 'admin' : cargo);
                     
                     // La redirección SOLO ocurre si la respuesta del servidor es exitosa
                     window.location.href = 'principal.html';
