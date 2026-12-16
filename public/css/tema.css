@@ -1,0 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Cookie&family=Montserrat:wght@400;600;700;800&display=swap');
+:root { --fondo:#141218; --tarjeta:#1f1b26; --borde:#3a3148; --morado:#6117ce; --morado-claro:#a77bff; --texto:#e8e6ee; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body, input, select, textarea, button { font-family: Montserrat, sans-serif; }
+img { max-width: 100%; }
+input, select, textarea { max-width: 100%; }
+select { background: var(--fondo); color: var(--texto); border: 1px solid var(--borde); border-radius: .7rem; padding: .6rem; }
+:focus-visible { outline: 2px solid var(--morado-claro); outline-offset: 2px; }
+
+/* Fondo y contraste */
+main:has(.titulo-principal) { background: var(--fondo); color: var(--texto); min-width: 0; }
+.titulo-principal, .form-bloque-titulo, .resumen-item-cant, .resumen-badge, .carrito-vacio, .carrito-comprado,
+#mesa-actual-badge, .texto-footer { color: var(--morado-claro) !important; }
+.boton-menu.active { background: var(--fondo); color: var(--morado-claro); }
+.boton-menu.active::before { box-shadow: 0 1rem 0 var(--fondo); }
+.boton-menu.active::after { box-shadow: 0 -1rem 0 var(--fondo); }
+.form-bloque, .factura-resumen-seccion, .resumen-card, .mesa-card, .login-card, .producto-detalle { border-color: var(--borde); }
+
+/* Tres tipos de botón: principal, secundario y peligro */
+.producto-agregar, .btn-generar, .boton-entrar-login, .carrito-acciones-comprar, .acceder, .boton-acc, .boton-reg,
+#btn-tomar-pedido, #btn-cliente-continuar, .btn-nueva, .boton-gog, .carrito-acciones-vaciar, .btn-imprimir {
+  font-family: Montserrat, sans-serif; font-size: .95rem; font-weight: 700; border-radius: .8rem;
+  border: 2px solid var(--morado); background: var(--morado); color: #fff; cursor: pointer; transition: filter .2s; }
+.boton-gog, .carrito-acciones-vaciar, .btn-imprimir { background: transparent; color: var(--morado-claro); }
+.producto-agregar:hover, .btn-generar:hover, .boton-entrar-login:hover, .boton-reg:hover, .acceder:hover, .boton-acc:hover,
+.carrito-acciones-comprar:hover, .btn-nueva:hover { background: var(--morado); color: #fff; filter: brightness(1.2); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Textos y cuadros que se cortaban */
+.modal-mesa { min-width: 0; max-height: 90vh; overflow-y: auto; }
+.modal-estados, .opciones, .f-acciones { flex-wrap: wrap; }
+.producto-titulo, .factura-cliente-info span, .resumen-item-nombre, .card a { overflow-wrap: anywhere; }
+.carrito-producto { flex-wrap: wrap; gap: .8rem; }
+.carrito-producto .nota { display: block; margin-top: .4rem; width: 100%; padding: .5rem; border-radius: .6rem;
+  border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); }
+@media (min-width: 701px) {
+  .wrapper { grid-template-columns: minmax(230px, 1fr) 4fr; min-height: 100vh; }
+  aside { padding: 1.5rem 0 1.5rem 1.5rem; height: 100vh; overflow-y: auto; }
+}
+@media (max-width: 700px) { main:has(.titulo-principal) { padding: 1.2rem; margin: .5rem; } }
+
+/* Cocina: ámbar pendiente, azul en preparación, verde listo */
+body:has(#pedidos-grid) { --libre:#f59e0b; --mantenimiento:#3b82f6; --ocupado:#22c55e; }
+body:has(#pedidos-grid) .dot.libre, body:has(#pedidos-grid) .btn-libre { --c: var(--libre); }
+body:has(#pedidos-grid) .dot.mantenimiento, body:has(#pedidos-grid) .btn-mantenimiento { --c: var(--mantenimiento); }
+body:has(#pedidos-grid) .dot.ocupado, body:has(#pedidos-grid) .btn-ocupado { --c: var(--ocupado); }
+body:has(#pedidos-grid) .dot { background: var(--c); box-shadow: 0 0 6px var(--c); }
+body:has(#pedidos-grid) .btn-estado { color: var(--c); border-color: var(--c); }
+#pedidos-grid .mesa-card.libre { --c:#f59e0b; }
+#pedidos-grid .mesa-card.mantenimiento { --c:#3b82f6; }
+#pedidos-grid .mesa-card.ocupado, #listos-grid .mesa-card { --c:#22c55e; }
+#pedidos-grid .mesa-card, #listos-grid .mesa-card { border-color: var(--c); }
+#pedidos-grid .mesa-icono, #listos-grid .mesa-icono, #pedidos-grid .mesa-estado-badge, #listos-grid .mesa-estado-badge { color: var(--c); }
+
+/* Avisos */
+#avisos { position: fixed; top: 1rem; right: 1rem; z-index: 9999; display: grid; gap: .5rem; max-width: min(340px, 90vw); }
+.aviso { background: var(--tarjeta); color: var(--texto); border-left: 5px solid var(--morado-claro); border-radius: .8rem;
+  padding: .9rem 1.1rem; box-shadow: 0 8px 25px #0008; font: 600 .9rem Montserrat, sans-serif; }
+
+/* Al imprimir sale solo la factura */
+@media print {
+  body:has(#factura-generada) * { visibility: hidden; }
+  #factura-generada, #factura-generada * { visibility: visible; color: #000 !important; }
+  #factura-generada { position: fixed; inset: 0 0 auto 0; background: #fff; }
+  #factura-generada .f-acciones { display: none; }
+}

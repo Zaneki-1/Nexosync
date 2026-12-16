@@ -64,7 +64,7 @@
     padding: .6rem .9rem;
     outline: none;
     transition: border-color .2s, box-shadow .2s;
-    font-family: Arial, sans-serif;
+    font-family: "Montserrat", sans-serif;
     resize: none;
 }
 
@@ -165,7 +165,7 @@
 
 /* ===== BOTÓN GENERAR ===== */
 .btn-generar {
-    font-family: "Cookie", cursive;
+    font-family: "Montserrat", sans-serif;
     font-size: 1.2rem;
     background: #6117CE;
     color: #E0E0E0;
@@ -415,7 +415,7 @@
 
 .f-gracias {
     text-align: center;
-    font-family: "Cookie", cursive;
+    font-family: "Montserrat", sans-serif;
     font-size: 1.3rem;
     color: #6117CE;
     padding: .5rem;
