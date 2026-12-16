@@ -89,9 +89,7 @@ selectMesa.addEventListener("change", async () => {
         inputEmail.value  = pedidoActivo.CORREO || "";
 
         // Traemos los productos de ese pedido
-        const respuestaDetalle = await fetch(`${API_URL}/api/pedidos/${pedidoActivo.ID_PEDIDO}/detalle`);
-        if (!respuestaDetalle.ok) throw new Error('Error al obtener el detalle del pedido');
-        productosDelPedido = await respuestaDetalle.json();
+        productosDelPedido = pedidoActivo.productos;
 
         renderResumen();
 

@@ -111,5 +111,5 @@ function agregarAlcarrito (e) {
 
 function actualizarNumerito () {
     let nuevoNumerito = productosEncarrito.reduce((acc, producto) => acc + producto.cantidad, 0);
-    numerito.innerText = nuevoNumerito;
+    if (numerito) numerito.innerText = nuevoNumerito;
 }
