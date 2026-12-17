@@ -41,7 +41,7 @@ function cargarProductos(productosElegidos) {
             <img class="producto-imagen" src="img/${producto.IMAGEN}" alt="${producto.NOMBRE}">
             <div class="producto-detalle">
                 <h3 class="producto-titulo">${producto.NOMBRE}</h3>
-                <p class="producto-precio">$${producto.PRECIO}</p>
+                <p class="producto-precio">$${Number(producto.PRECIO).toLocaleString('es-CO')}</p>
                 <button class="producto-agregar" id="${producto.ID_PRODUCTO}" ${producto.DISPONIBLE === 0 ? 'disabled style="opacity:.4"' : ''}>${producto.DISPONIBLE === 0 ? 'Agotado' : 'Agregar'}</button>
             </div>
         `;

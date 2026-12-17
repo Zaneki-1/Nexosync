@@ -2,7 +2,7 @@ body{
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: "Montserrat", sans-serif;
+    font-family: Arial, sans-serif;
 }
 h1, h2, h3, h4 ,h5, h6, a, p, input, textarea, ul {
     margin: 0;
@@ -123,7 +123,7 @@ aside {
     transform: scale(1.1);
 }
 .texto-footer {
-    font-family: "Montserrat", sans-serif;
+    font-family: "Pacifico", cursive;
     font-style: italic;
     font-weight: bold;
     color: #6117CE;
@@ -180,7 +180,7 @@ main {
     font-size: .75rem;
 }
 .producto-agregar {
-    font-family: "Montserrat", sans-serif;
+    font-family: "Cookie", cursive;
     font-weight: 400;
     font-style: normal;
     font-size: 1rem;
@@ -274,7 +274,7 @@ main {
     text-transform: uppercase;
 }
 .carrito-acciones-comprar {
-    font-family: "Montserrat", sans-serif;
+    font-family: "Cookie", cursive;
     font-weight: bold;
     font-size: 1rem;
     border: 0;

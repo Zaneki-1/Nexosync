@@ -138,23 +138,53 @@ cargarPedidos();
 // Refrescamos automáticamente cada 10 segundos, así el cocinero
 // ve pedidos nuevos sin tener que recargar la página a mano.
 setInterval(cargarPedidos, 10000);
-// Marcar platos como disponibles o agotados
-const zona = document.createElement('details');
-zona.style.marginTop = '2rem';
-zona.innerHTML = '<summary style="cursor:pointer;font-weight:700;color:#6117ce">Disponibilidad de platos</summary>';
+// Disponibilidad por categorías: elegir platos y confirmar
+const zona = document.createElement('section');
+zona.className = 'stock';
 gridPedidos.after(zona);
-fetch(`${API_URL}/api/productos`).then(r => r.json()).then(lista => lista.forEach(p => {
-    const boton = document.createElement('button');
-    let disponible = !!p.DISPONIBLE;
-    const pintar = () => {
-        boton.textContent = `${p.NOMBRE}: ${disponible ? 'Disponible' : 'Agotado'}`;
-        boton.style.cssText = `margin:.3rem;padding:.6rem 1rem;border:0;border-radius:.7rem;color:#fff;background:${disponible ? '#15803d' : '#b91c1c'}`;
+const elegidos = new Map();
+
+async function pintarStock() {
+    const lista = await (await fetch(`${API_URL}/api/productos`)).json();
+    elegidos.clear();
+    zona.innerHTML = '<h2>Disponibilidad de platos</h2><p>Toca los platos y luego confirma.</p>';
+    const grupos = {};
+    lista.forEach(p => (grupos[p.CATEGORIA] ||= []).push(p));
+    const acciones = document.createElement('div');
+    acciones.className = 'acciones';
+    const crear = (texto, disponible) => {
+        const b = document.createElement('button');
+        b.className = 'pill';
+        b.onclick = async () => {
+            const ids = [...elegidos].filter(([, estaba]) => estaba !== disponible).map(([id]) => id);
+            if (!ids.length) return alert('Primero selecciona los platos');
+            const respuestas = await Promise.all(ids.map(id => fetch(`${API_URL}/api/productos/${id}/disponible`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disponible }) })));
+            alert(respuestas.every(r => r.ok) ? `Platos actualizados: ${ids.length}` : 'Algunos platos no se pudieron actualizar');
+            pintarStock();
+        };
+        b.textContent = texto;
+        acciones.append(b);
     };
-    boton.onclick = async () => {
-        const res = await fetch(`${API_URL}/api/productos/${p.ID_PRODUCTO}/disponible`, { method: 'PUT',
-            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disponible: !disponible }) });
-        if (res.ok) { disponible = !disponible; pintar(); }
-    };
-    pintar();
-    zona.append(boton);
-}));
+    Object.entries(grupos).forEach(([categoria, platos]) => {
+        const titulo = document.createElement('h3');
+        titulo.textContent = categoria;
+        const chips = document.createElement('div');
+        chips.className = 'chips';
+        platos.forEach(p => {
+            const chip = document.createElement('button');
+            chip.className = 'chip' + (p.DISPONIBLE ? '' : ' agotado');
+            chip.textContent = `${p.DISPONIBLE ? '✔' : '✖'} ${p.NOMBRE}`;
+            chip.onclick = () => {
+                if (chip.classList.toggle('elegido')) elegidos.set(p.ID_PRODUCTO, !!p.DISPONIBLE);
+                else elegidos.delete(p.ID_PRODUCTO);
+            };
+            chips.append(chip);
+        });
+        zona.append(titulo, chips);
+    });
+    crear('Confirmar fuera de stock', false);
+    crear('Volver a disponible', true);
+    zona.append(acciones);
+}
+pintarStock();
