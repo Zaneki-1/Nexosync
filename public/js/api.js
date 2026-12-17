@@ -28,7 +28,7 @@ var API_URL = ['localhost', '127.0.0.1'].includes(location.hostname) ? '' : 'htt
     // Para quien no es administrador, "Salir" cierra la sesión
     document.addEventListener('DOMContentLoaded', () => {
         if (cargo !== 'administrador') {
-            document.querySelectorAll('a[href="principal.html"]').forEach(a => a.href = 'inicio.html');
+            document.querySelectorAll('a[href*="principal"]').forEach(a => a.href = 'inicio.html');
         }
     });
 })();

@@ -16,7 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.append(boton);
 
     const salir = document.querySelector('aside .boton-volver');
-    if (salir && localStorage.getItem('nexo-cargo') === 'administrador' && !document.querySelector('aside a[href="admin.html"]')) {
+    const pagina = location.pathname.split('/').pop().replace('.html', '');
+    const esAdmin = localStorage.getItem('nexo-cargo') === 'administrador' && localStorage.getItem('nexo-rol') === 'admin';
+    if (salir && esAdmin && ['home', 'clientes', 'mesas', 'pedido'].includes(pagina)) {
         const li = document.createElement('li');
         li.innerHTML = '<a class="boton-menu" href="admin.html"><i class="bi bi-graph-up"></i>Administración</a>';
         salir.closest('li').before(li);
