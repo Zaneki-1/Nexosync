@@ -105,3 +105,19 @@ button.pill { padding: .8rem 1.4rem; font-weight: 700; }
   #factura-generada { position: fixed; inset: 0 0 auto 0; background: #fff; }
   #factura-generada .f-acciones { display: none; }
 }
+
+/* Correcciones de la revisión */
+aside .logo { position: static; width: auto; margin: 0 1.2rem 0 0; font-size: clamp(2rem, 2.3vw, 3rem); }
+.wrapper { min-height: 100vh; min-height: 100dvh; }
+select { font: inherit; padding: .65rem 1rem; border: 2px solid #8b3dff; background: var(--panel); color: var(--texto); }
+.form-grupo select { background: #2a2438; color: #ece8f5; }
+:root:not([data-modo="oscuro"]) body:has(.rejilla) .rejilla:not(#cifras) .tarjeta { background: #fff; border-color: var(--borde); color: var(--texto); }
+body:has(.rejilla) .rejilla input { background: var(--panel); color: var(--texto); border: 2px solid var(--borde); margin-bottom: .5rem; }
+body:has(.rejilla) h2 { color: var(--titulo); }
+@media (max-width: 700px) {
+  aside .logo { margin: 0; }
+  body { padding-bottom: 4.5rem; }
+  #modo { padding: .5rem .8rem; font-size: .75rem; }
+}
+
+@media (max-width: 700px) { .wrapper { grid-template-rows: auto 1fr; } }

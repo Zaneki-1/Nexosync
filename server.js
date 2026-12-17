@@ -7,7 +7,13 @@ const app = express();
 // CORS: le decimos al navegador que SÍ está permitido que tu frontend
 // (que ahora vive en un dominio distinto al backend) le pida datos a esta API.
 // Sin esto, el navegador bloquea las peticiones aunque el backend responda bien.
-app.use(cors());
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(cors({ origin: (process.env.ORIGEN || 'https://nexosync-web.netlify.app,http://localhost:3000').split(',') }));
+app.use((req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
+    next();
+});
 
 app.use(express.json());
 app.use(express.static('public')); 
@@ -29,15 +35,33 @@ const permitir = (...cargos) => (req, res, next) => {
     }
     const usuario = JSON.parse(Buffer.from(datos, 'base64url'));
     if (usuario.exp < Date.now()) return res.status(401).json({ error: 'La sesión expiró' });
-    if (cargos.length && usuario.cargo !== 'administrador' && !cargos.includes(usuario.cargo)) {
-        return res.status(403).json({ error: 'No tienes permiso para esta acción' });
-    }
-    req.usuario = usuario;
+    db.query('SELECT CARGO FROM empleado WHERE ID_EMPLEADO = ? AND ACTIVO = 1', [usuario.id], (err, filas) => {
+        if (err) return res.status(500).json({ error: 'Error del servidor' });
+        if (!filas.length) return res.status(401).json({ error: 'Tu cuenta está desactivada' });
+        usuario.cargo = filas[0].CARGO.toLowerCase();
+        if (cargos.length && usuario.cargo !== 'administrador' && !cargos.includes(usuario.cargo)) {
+            return res.status(403).json({ error: 'No tienes permiso para esta acción' });
+        }
+        req.usuario = usuario;
+        next();
+    });
+};
+
+// Freno a la fuerza bruta: 5 fallos bloquean 15 minutos
+const intentos = new Map();
+const frenar = (req, res, next) => {
+    const clave = `${req.ip}|${String(req.body?.usuario).toLowerCase()}`;
+    const i = intentos.get(clave);
+    if (i && i.n >= 5 && Date.now() < i.hasta) return res.status(429).json({ error: 'Demasiados intentos. Espera 15 minutos' });
+    res.on('finish', () => {
+        if (res.statusCode === 401) intentos.set(clave, { n: i && Date.now() < i.hasta ? i.n + 1 : 1, hasta: Date.now() + 900000 });
+        else if (res.statusCode === 200) intentos.delete(clave);
+    });
     next();
 };
 
 // LOGIN — recibe usuario y contraseña, busca en empleado
-app.post('/login', (req, res) => {
+app.post('/login', frenar, (req, res) => {
     const { usuario, contraseña } = req.body;
     db.query('SELECT * FROM empleado WHERE USUARIO = ? AND ACTIVO = 1', [usuario], (err, filas) => {
         if (err) return res.status(500).json({ error: 'Error del servidor' });
@@ -79,7 +103,8 @@ app.get('/api/productos', permitir(), (req, res) => {
     });
 });
 
-app.post('/registrarse', permitir('administrador'), (req, res) => {
+app.post('/registrarse', permitir('administrador'), (req, res, next) =>
+    String(req.body.contraseña || '').length >= 8 ? next() : res.status(400).json({ error: 'La contraseña debe tener mínimo 8 caracteres' }), (req, res) => {
     const { nombre, apellido, cargo, usuario, contraseña } = req.body;
     // Validación simple en backend por si acaso
     if (!nombre || !apellido || !cargo || !usuario || !contraseña) {
@@ -118,7 +143,16 @@ app.get('/api/mesas', permitir(), (req, res) => {
 });
 
 // Ruta para actualizar el estado de una mesa específica
-app.put('/api/mesas/:id', permitir('mesero', 'cajero'), (req, res) => {
+app.put('/api/mesas/:id', permitir('mesero', 'cajero'), async (req, res, next) => {
+    const { estado } = req.body;
+    if (!['libre', 'ocupado', 'mantenimiento'].includes(estado)) return res.status(400).json({ error: 'Estado de mesa no válido' });
+    if (estado === 'ocupado') return next();
+    try {
+        const [deuda] = await db.promise().query("SELECT 1 FROM pedido WHERE ID_MESA = ? AND ESTADO NOT IN ('facturado', 'cancelado') LIMIT 1", [req.params.id]);
+        if (deuda.length) return res.status(409).json({ error: 'La mesa tiene pedidos sin cobrar' });
+        next();
+    } catch (e) { res.status(500).json({ error: 'Error del servidor' }); }
+}, (req, res) => {
     const { id } = req.params;
     const { estado } = req.body; // Recibimos el nuevo estado ('ocupado', 'libre', 'mantenimiento')
 
@@ -134,7 +168,11 @@ app.put('/api/mesas/:id', permitir('mesero', 'cajero'), (req, res) => {
 });
 
 // POST CLIENTE — "buscar o crear" para evitar clientes duplicados.
-app.post('/api/clientes', permitir('mesero'), (req, res) => {
+app.post('/api/clientes', permitir('mesero'), (req, res, next) => {
+    const { nombre, telefono } = req.body;
+    const valido = /^[^<>"]{2,100}$/.test(nombre || '') && /^[0-9+ ]{7,15}$/.test(telefono || '');
+    valido ? next() : res.status(400).json({ error: 'Revisa el nombre y el teléfono del cliente' });
+}, (req, res) => {
     const { nombre, telefono, correo } = req.body;
 
     if (!nombre || !telefono) {
@@ -189,12 +227,14 @@ const responderError = (res, e) => {
 app.post('/api/pedidos', permitir('mesero'), async (req, res) => {
     const { productos, id_mesa, id_cliente } = req.body;
     if (!Array.isArray(productos) || !productos.length ||
-        !productos.every(p => Number.isInteger(p.cantidad) && p.cantidad > 0)) {
+        !productos.every(p => p && Number.isInteger(p.cantidad) && p.cantidad > 0 && p.cantidad <= 50)) {
         return res.status(400).json({ error: 'El carrito está vacío o tiene cantidades no válidas' });
     }
     if (!id_mesa) return res.status(400).json({ error: 'Selecciona una mesa antes de ordenar' });
     try {
         const id = await transaccion(async con => {
+            const [[mesa]] = await con.query('SELECT ESTADO FROM mesa WHERE ID_MESA = ?', [id_mesa]);
+            if (!mesa || mesa.ESTADO === 'mantenimiento') throw fallo(400, 'Esa mesa no está disponible');
             const [filas] = await con.query('SELECT ID_PRODUCTO, PRECIO FROM producto WHERE ID_PRODUCTO IN (?) AND DISPONIBLE = 1',
                 [productos.map(p => p.id_producto)]);
             const precios = new Map(filas.map(f => [f.ID_PRODUCTO, Number(f.PRECIO)]));
@@ -322,7 +362,7 @@ app.put('/api/pedidos/:id/estado', permitir('cocinero'), (req, res) => {
 // POST FACTURA: cobra de una vez todos los pedidos pendientes de la mesa
 app.post('/api/facturas', permitir('cajero'), async (req, res) => {
     const { id_pedido, metodo_pago, documento, recibido, calificacion, comentario, personas } = req.body;
-    if (!id_pedido || !metodo_pago) return res.status(400).json({ error: 'Falta el pedido o el método de pago' });
+    if (!id_pedido || !['efectivo', 'tarjeta', 'nequi', 'daviplata', 'transferencia'].includes(metodo_pago)) return res.status(400).json({ error: 'Falta el pedido o el método de pago' });
     try {
         const factura = await transaccion(async con => {
             const [[base]] = await con.query('SELECT ID_MESA, ID_CLIENTE, ESTADO FROM pedido WHERE ID_PEDIDO = ? FOR UPDATE', [id_pedido]);
@@ -381,6 +421,12 @@ app.post('/api/mesas/:id/cancelar', permitir('mesero', 'cajero'), async (req, re
 });
 
 app.use('/api/admin', permitir('administrador'), require('./rutas-admin')(db, cifrar));
+
+// Los errores nunca muestran detalles internos
+app.use((err, req, res, next) => {
+    console.error(err.message);
+    res.status(err.status || 500).json({ error: err.status === 400 ? 'Solicitud mal formada' : 'Error del servidor' });
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

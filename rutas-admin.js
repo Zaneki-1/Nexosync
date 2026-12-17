@@ -28,7 +28,7 @@ module.exports = (db, cifrar) => {
 
     router.post('/gastos', ruta(async (req, res) => {
         const { fecha, concepto, valor } = req.body;
-        if (!fecha || !concepto || !(Number(valor) > 0)) return res.status(400).json({ error: 'Completa fecha, concepto y valor' });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !concepto || !(Number(valor) > 0)) return res.status(400).json({ error: 'Completa fecha, concepto y valor' });
         await q('INSERT INTO gasto (FECHA, CONCEPTO, VALOR) VALUES (?, ?, ?)', [fecha, concepto, valor]);
         res.status(201).json({ mensaje: 'Gasto guardado' });
     }));
@@ -52,7 +52,7 @@ module.exports = (db, cifrar) => {
 
     router.post('/empleados', ruta(async (req, res) => {
         const d = req.body;
-        if (!d.nombre || !d.apellido || !d.usuario || !d.clave || !CARGOS.includes(d.cargo)) return res.status(400).json({ error: 'Completa todos los campos' });
+        if (!d.nombre || !d.apellido || !d.usuario || String(d.clave || '').length < 8 || !CARGOS.includes(d.cargo)) return res.status(400).json({ error: 'Completa los campos; la clave necesita 8 caracteres' });
         const [repetido] = await q('SELECT 1 FROM empleado WHERE USUARIO = ?', [d.usuario]);
         if (d.id && String(d.id) !== '') return res.status(400).json({ error: 'Registro no válido' });
         if (repetido) return res.status(400).json({ error: 'El usuario ya existe' });
@@ -66,11 +66,11 @@ module.exports = (db, cifrar) => {
         if (Number(req.params.id) === req.usuario.id && (!d.activo || d.cargo !== 'Administrador')) return res.status(400).json({ error: 'No puedes desactivar ni cambiar tu propio cargo' });
         await q('UPDATE empleado SET NOMBRE_EMPLEADO = ?, APELLIDO_EMPLEADO = ?, CARGO = ?, USUARIO = ?, ACTIVO = ? WHERE ID_EMPLEADO = ?',
             [d.nombre, d.apellido, d.cargo, d.usuario, d.activo ? 1 : 0, req.params.id]);
-        if (d.clave) await q('UPDATE empleado SET CONTRASEÑA = ? WHERE ID_EMPLEADO = ?', [cifrar(d.clave), req.params.id]);
+        if (d.clave && d.clave.length >= 8) await q('UPDATE empleado SET CONTRASEÑA = ? WHERE ID_EMPLEADO = ?', [cifrar(d.clave), req.params.id]);
         res.json({ ok: true });
     }));
 
-    const plato = d => d.nombre && d.categoria && Number(d.precio) > 0 &&
+    const plato = d => !/[<>"]/.test(`${d.nombre}${d.descripcion}${d.categoria}${d.imagen}`) && d.nombre && d.categoria && Number(d.precio) > 0 &&
         [d.nombre, d.descripcion || '', d.precio, d.categoria, d.imagen || '', d.activo ? 1 : 0];
     router.post('/productos', ruta(async (req, res) => {
         const v = plato(req.body);
